@@ -9,7 +9,7 @@ It is a developer tool: you load it unpacked from this folder. Your profile, sav
 ## Set up
 
 1. Clone this repo.
-2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the repo folder. Pin Apply Copilot.
+2. Open `chrome://extensions` (Brave: `brave://extensions`), turn on **Developer mode**, click **Load unpacked**, and choose the repo folder. Pin Apply Copilot. Works in Chrome and Brave; in Brave the panel opens in Brave's sidebar.
 3. Build your profile:
    - The format is in [`docs/profile.example.json`](docs/profile.example.json) (a made-up person).
    - The quickest way is to paste [`docs/profile-prompt.md`](docs/profile-prompt.md) into an AI chat that already knows your facts. It returns the JSON.
@@ -43,7 +43,7 @@ npm test            # unit tests (node --test)
 npm run test:e2e    # loads the extension in a throwaway Chromium profile against local fixtures
 ```
 
-The e2e test needs Playwright (`npm i -D playwright`, or set `PLAYWRIGHT_DIR` to a folder that has it) and a Chromium build. Branded Chrome no longer loads unpacked extensions from the command line; set `CHROMIUM_PATH` if Chromium isn't in `%LOCALAPPDATA%\ms-playwright`. The test contacts no job site. Its only outside request is a "Test NIM key" call with a fake key, which must come back as HTTP 401/403.
+The e2e test needs Playwright (`npm i -D playwright`, or set `PLAYWRIGHT_DIR` to a folder that has it) and a Chromium build. Branded Chrome no longer loads unpacked extensions from the command line; set `CHROMIUM_PATH` if Chromium isn't in `%LOCALAPPDATA%\ms-playwright`. Brave works too: set `CHROMIUM_PATH` to `brave.exe`. The test contacts no job site. Its only outside request is a "Test NIM key" call with a fake key, which must come back as HTTP 401/403.
 
 ## Layout
 
