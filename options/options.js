@@ -38,6 +38,7 @@ async function refreshProfile() {
   const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
   $('profile-export').disabled = !p;
   $('profile-remove').disabled = !p;
+  $('start').hidden = !!p; // "Getting started" until a profile is imported
   const stats = $('profile-stats');
   stats.replaceChildren();
   if (!p) {

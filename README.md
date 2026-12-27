@@ -19,6 +19,10 @@ It is a developer tool: you load it unpacked from this folder. Your profile, sav
 
 After changing any file, click the reload icon on the extension card and refresh open job pages.
 
+## First time?
+
+On install, Settings opens with a short **Getting started** list. The side panel offers a 1-minute **tour** that highlights each part with sample data (a made-up person, nothing from your page). Skip it if you like; the **?** button in the panel header replays it any time.
+
 ## Use
 
 - On Greenhouse, Ashby, Lever, Workable and Keka pages, click **Autofill this page** (bottom-right) or press **Alt+Shift+F**. On other sites, click the toolbar icon first: it opens the side panel and lists the questions, then click **Fill this page**.

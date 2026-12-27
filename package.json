@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "test:e2e": "node test/e2e/load-extension.mjs && node test/e2e/skills.mjs && node test/e2e/corrections.mjs",
+    "test:e2e": "node test/e2e/load-extension.mjs && node test/e2e/skills.mjs && node test/e2e/corrections.mjs && node test/e2e/tour.mjs",
     "build:v3": "node scripts/build-v3-context.mjs",
     "build:icons": "node scripts/make-icons.mjs"
   }

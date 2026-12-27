@@ -4,6 +4,7 @@
 
 import { hostOf } from '../shared/scan-view.js';
 import { ICONS, dotMatrix, pixel, setIcon } from '../shared/icons.js';
+import { isTouring, startTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE_PREFIX = 'page:';
@@ -358,6 +359,7 @@ function renderSuggestion(li, it, label) {
 }
 
 async function load() {
+  if (isTouring()) return;
   tabId = await activeTabId();
   if (tabId == null) return render(null);
   const k = PAGE_PREFIX + tabId;
@@ -399,6 +401,25 @@ async function run(type) {
   }
 }
 
+// ---- Tour (optional, replay with ?) ----
+async function markTourSeen() {
+  const s = (await chrome.storage.local.get('settings')).settings || {};
+  await chrome.storage.local.set({ settings: { ...s, tourSeen: true } });
+  $('welcome').hidden = true;
+}
+function runTour() {
+  $('welcome').hidden = true;
+  const real = current;
+  startTour({ showSample: (rec) => render(rec), restore: () => render(real), onDone: () => { markTourSeen(); load(); } });
+}
+setIcon($('help'), 'help');
+$('help').addEventListener('click', runTour);
+$('welcome-go').addEventListener('click', runTour);
+$('welcome-skip').addEventListener('click', markTourSeen);
+chrome.storage.local.get('settings').then(({ settings }) => {
+  if (!(settings && settings.tourSeen)) $('welcome').hidden = false;
+});
+
 setIcon($('options'), 'settings');
 setIcon($('undo'), 'undo', 'Undo');
 $('fill').addEventListener('click', () => run('fill-tab'));
@@ -408,7 +429,7 @@ $('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
 chrome.storage.session.onChanged.addListener((changes) => {
   const k = PAGE_PREFIX + tabId;
-  if (!(k in changes) || busy) return;
+  if (!(k in changes) || busy || isTouring()) return;
   if (document.activeElement && document.activeElement.classList.contains('c-note')) {
     // You're typing a note: refresh when you leave the box, not under your cursor.
     document.activeElement.addEventListener('blur', () => load(), { once: true });

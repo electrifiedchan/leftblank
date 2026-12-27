@@ -20,8 +20,10 @@ const TEXT_KINDS = new Set(['text', 'number', 'date', 'textarea']);
 // Profile and NIM key live in storage.local. Keep that area away from content scripts.
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+  // First install: open Settings, which shows "Getting started" until a profile is imported.
+  if (details && details.reason === 'install') chrome.runtime.openOptionsPage().catch(() => {});
 });
 
 // Toolbar icon: open the panel (needs the click's gesture, so it goes first) and preview.

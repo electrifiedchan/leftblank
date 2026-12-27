@@ -12,8 +12,19 @@
       <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor"/><path d="M7 8.5h10M7 12h10M7 15.5h5.5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="16" r="2.2" fill="#f59e0b"/></svg>
       <span>Apply Copilot</span>
     </div>
-    <button id="options" type="button" class="icon-btn" aria-label="Options" title="Options"></button>
+    <div class="top-tools">
+      <button id="help" type="button" class="icon-btn" aria-label="Take the tour" title="Take the tour"></button>
+      <button id="options" type="button" class="icon-btn" aria-label="Settings" title="Settings"></button>
+    </div>
   </header>
+
+  <div id="welcome" class="welcome" hidden>
+    <div class="w-text"><b>New to Apply Copilot?</b>A 1-minute tour of what each part does.</div>
+    <div class="w-acts">
+      <button id="welcome-go" type="button" class="btn small primary">Take the tour</button>
+      <button id="welcome-skip" type="button" class="btn small ghost">Skip</button>
+    </div>
+  </div>
 
   <section class="card run" aria-labelledby="page-title">
     <div class="run-head">

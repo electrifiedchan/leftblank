@@ -46,6 +46,7 @@ export const ICONS = {
   paste: line('<rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>'),
   search: line('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
   edit: line('<path d="M15.5 5l3.5 3.5L8.5 19H5v-3.5z"/>'),
+  help: line('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/>'),
   bolt: line('<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>'),
 };
 
