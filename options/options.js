@@ -3,7 +3,7 @@
 
 import { DEFAULT_MODEL, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, isUsableKey, isValidModel } from '../shared/nim-config.js';
 import { STORAGE_KEY_PROFILE, findBlockedTerm, listUnknown, parseProfileText, summarize } from '../shared/profile.js';
-import { STORAGE_KEY_LEARNED, parseLearnedFile, upsertLearned } from '../shared/learn.js';
+import { STORAGE_KEY_FEEDBACK, STORAGE_KEY_LEARNED, parseLearnedFile, skipQuestions, upsertLearned } from '../shared/learn.js';
 import { ICONS, setIcon } from '../shared/icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -188,6 +188,37 @@ async function renderLearned() {
   }
 }
 
+// Questions marked "It was wrong" in the side panel.
+const getFeedback = async () => (await chrome.storage.local.get(STORAGE_KEY_FEEDBACK))[STORAGE_KEY_FEEDBACK] || [];
+async function renderWrong() {
+  const fb = await getFeedback();
+  const skip = new Set(skipQuestions(fb));
+  const rows = [];
+  const seen = new Set();
+  for (const e of fb) if (skip.has(e.q) && !seen.has(e.q)) seen.add(e.q) && rows.push(e);
+  $('wrong-box').hidden = !rows.length;
+  $('wrong-list').replaceChildren(
+    ...rows.map((e) => {
+      const li = el('li', 'learned-row wrong-row');
+      const body = el('div', '');
+      body.style.flex = '1';
+      body.append(el('div', 'lq', e.question), el('div', 'lmeta meta', `${e.note ? `"${e.note}" · ` : ''}${e.host || ''} · ${new Date(e.at).toLocaleDateString()}`));
+      const b = el('button', 'btn small ghost', 'Allow again');
+      b.type = 'button';
+      b.addEventListener('click', async () => {
+        const all = await getFeedback();
+        const i = all.findIndex((x) => x.id === e.id);
+        if (i >= 0) all[i] = { ...all[i], lifted: true };
+        await chrome.storage.local.set({ [STORAGE_KEY_FEEDBACK]: all });
+        renderWrong();
+      });
+      li.append(body, b);
+      return li;
+    })
+  );
+}
+renderWrong();
+
 $('learned-search').addEventListener('input', renderLearned);
 $('learned-export').addEventListener('click', async () => download('apply-copilot-saved-answers.json', { schema: 'apply-copilot/learned@1', exportedAt: new Date().toISOString(), learned: await getLearned() }));
 $('learned-file').addEventListener('change', async (ev) => {
@@ -223,6 +254,7 @@ $('learning-on').addEventListener('change', async (e) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && STORAGE_KEY_LEARNED in changes && !editing) renderLearned();
   if (area === 'local' && STORAGE_KEY_PROFILE in changes) refreshProfile();
+  if (area === 'local' && STORAGE_KEY_FEEDBACK in changes) renderWrong();
 });
 getSettings().then((s) => ($('learning-on').checked = s.learning !== false));
 renderLearned();
@@ -306,7 +338,7 @@ refreshStatus();
 
 $('wipe').addEventListener('click', async () => {
   if (!confirm('Delete your profile, saved answers, NVIDIA key and settings from this browser? Export first if you want a copy.')) return;
-  await chrome.storage.local.remove([STORAGE_KEY_PROFILE, STORAGE_KEY_LEARNED, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS]);
+  await chrome.storage.local.remove([STORAGE_KEY_PROFILE, STORAGE_KEY_LEARNED, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, STORAGE_KEY_FEEDBACK]);
   await chrome.storage.session.clear().catch(() => {});
   showProfileMessages();
   await Promise.all([refreshProfile(), renderLearned(), refreshStatus()]);

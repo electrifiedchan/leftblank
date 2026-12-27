@@ -17,8 +17,8 @@
     const acid = el.getAttribute(ATTR);
     if (!acid || !watched.has(acid)) return;
     if (el.type === 'password') return;
+    // Empty is sent too: erasing something we filled is a correction.
     const value = String(el.value || '').trim();
-    if (!value) return;
     chrome.runtime
       .sendMessage({ type: 'learn-answer', acid, value })
       .then((r) => {

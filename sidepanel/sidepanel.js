@@ -33,6 +33,7 @@ const ATS = [
 let tabId = null;
 let current = null;
 let busy = null; // 'fill' | 'undo' | 'plan'
+const noteDrafts = new Map(); // half-typed correction notes survive re-renders
 let headTimer = 0;
 let head = -1;
 
@@ -270,9 +271,36 @@ function renderRow(it) {
   show.setAttribute('aria-label', `Show "${label}" on the page`);
   show.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'locate-field', tabId, frameId: it.frameId, acid: it.acid }).catch(() => {}));
 
+  if (it.correction) renderCorrection(li, it);
   if (it.skills || it.progress) renderSkills(li, it, label);
   if (it.suggestion) renderSuggestion(li, it, label);
   return li;
+}
+
+function renderCorrection(li, it) {
+  const box = li.querySelector('.correction');
+  box.hidden = false;
+  li.querySelector('.v').textContent = it.correction.to || '(erased)';
+  const diff = li.querySelector('.c-diff');
+  diff.append('was ', el('s', '', it.correction.from));
+  const note = li.querySelector('.c-note');
+  const draftKey = `${it.frameId}:${it.acid}`;
+  note.value = noteDrafts.get(draftKey) || '';
+  note.addEventListener('input', () => noteDrafts.set(draftKey, note.value));
+  const msg = li.querySelector('.c-msg');
+  for (const b of box.querySelectorAll('[data-choice]')) {
+    b.addEventListener('click', async () => {
+      box.querySelectorAll('button').forEach((x) => (x.disabled = true));
+      const r = await chrome.runtime
+        .sendMessage({ type: 'resolve-correction', tabId, frameId: it.frameId, acid: it.acid, choice: b.dataset.choice, note: note.value })
+        .catch(() => null);
+      if (r && r.ok) announce(r.message);
+      else {
+        msg.textContent = (r && r.error) || 'Could not save that.';
+        box.querySelectorAll('button').forEach((x) => (x.disabled = false));
+      }
+    });
+  }
 }
 
 function renderSkills(li, it, label) {
@@ -381,6 +409,11 @@ $('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 chrome.storage.session.onChanged.addListener((changes) => {
   const k = PAGE_PREFIX + tabId;
   if (!(k in changes) || busy) return;
+  if (document.activeElement && document.activeElement.classList.contains('c-note')) {
+    // You're typing a note: refresh when you leave the box, not under your cursor.
+    document.activeElement.addEventListener('blur', () => load(), { once: true });
+    return;
+  }
   // Keep open sections open while progress updates stream in.
   const open = document.querySelector('details.group[data-state="filled"]')?.open;
   const y = window.scrollY;

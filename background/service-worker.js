@@ -6,7 +6,7 @@ import { nimStatus, testKey } from './nim.js';
 import { mergeFrameResults } from '../shared/scan-view.js';
 import { buildPlan, countStates } from '../shared/plan.js';
 import { STORAGE_KEY_PROFILE, findBlockedTerm } from '../shared/profile.js';
-import { STORAGE_KEY_LEARNED, checkLearnable, revertLearned, upsertLearned } from '../shared/learn.js';
+import { STORAGE_KEY_FEEDBACK, STORAGE_KEY_LEARNED, addFeedback, checkLearnable, revertLearned, skipQuestions, upsertLearned } from '../shared/learn.js';
 import { STORAGE_KEY_SETTINGS } from '../shared/nim-config.js';
 import { hostOf } from '../shared/scan-view.js';
 
@@ -74,9 +74,12 @@ async function loadLearning() {
   const settings = got[STORAGE_KEY_SETTINGS] || {};
   return { learned: got[STORAGE_KEY_LEARNED] || [], enabled: settings.learning !== false };
 }
+async function loadFeedback() {
+  return (await chrome.storage.local.get(STORAGE_KEY_FEEDBACK))[STORAGE_KEY_FEEDBACK] || [];
+}
 async function makePlan(s) {
-  const [profile, { learned }] = await Promise.all([loadProfile(), loadLearning()]);
-  return buildPlan(s, profile, learned);
+  const [profile, { learned }, feedback] = await Promise.all([loadProfile(), loadLearning(), loadFeedback()]);
+  return buildPlan(s, profile, learned, skipQuestions(feedback));
 }
 
 // Tell each frame which text fields to watch for your typing.
@@ -101,6 +104,13 @@ async function learnAnswer(tabId, frameId, acid, value, { viaUse = false, kind =
   if (!enabled) return { ok: false, silent: true, reason: 'learning paused' };
   const it = rec && rec.plan && rec.plan.items.find((i) => i.frameId === frameId && String(i.acid) === String(acid));
   if (!it) return { ok: false, silent: true, reason: 'unknown field' };
+  // You changed or erased something WE filled: ask why in the side panel instead of guessing.
+  const typed = String(value ?? '').trim();
+  const ours = !viaUse && it.done && ['profile', 'saved', 'learned'].includes(it.source) && typeof it.value === 'string';
+  if (ours && typed !== it.value.trim()) {
+    await updateItem(tabId, frameId, acid, (x) => ({ state: 'check', correction: { from: x.value, to: typed }, reason: '' }));
+    return { ok: false, reason: 'Changed. Tell Apply Copilot why in the side panel (optional).' };
+  }
   const check = checkLearnable({ item: it, value, profile });
   if (!check.ok) return check;
   const { list, entry, previous } = upsertLearned(learned, { question: it.label, answer: value, fieldKind: it.kind, host: hostOf(rec.url), kind });
@@ -110,6 +120,44 @@ async function learnAnswer(tabId, frameId, acid, value, { viaUse = false, kind =
   rec.plan.counts = countStates(rec.plan.items);
   await saveRecord(tabId, rec);
   return { ok: true, id: entry.id, updated: !!previous, kind: entry.kind };
+}
+
+/** Your answer to "why did you change it?". choice: job | everywhere | wrong. */
+async function resolveCorrection(tabId, frameId, acid, choice, note) {
+  const rec = await getRecord(tabId);
+  const it = rec && rec.plan && rec.plan.items.find((i) => i.frameId === frameId && String(i.acid) === String(acid));
+  if (!it || !it.correction) return { ok: false, error: 'Nothing to answer here any more.' };
+  const { from, to } = it.correction;
+  const profile = await loadProfile();
+  const blocked = (profile && profile.rules && profile.rules.blockedTerms) || [];
+  let patch;
+  let message;
+  if (choice === 'everywhere') {
+    if (it.source === 'profile') {
+      message = 'This comes from your profile. Change it there (Settings → Profile) to use it everywhere. Kept your edit here.';
+      patch = { state: 'filled', value: to, source: 'you', reason: message };
+    } else if (!to) {
+      return { ok: false, error: 'The field is empty. Use "It was wrong" if it should not be filled.' };
+    } else {
+      const hit = findBlockedTerm(to, blocked);
+      if (hit) return { ok: false, error: `Not saved: it contains "${hit}", which you blocked.` };
+      const { learned } = await loadLearning();
+      const { list } = upsertLearned(learned, { question: it.label, answer: to, fieldKind: it.kind, host: hostOf(rec.url) });
+      await chrome.storage.local.set({ [STORAGE_KEY_LEARNED]: list });
+      message = 'Saved. Your version is used everywhere from now on.';
+      patch = { state: 'filled', value: to, source: 'learned', reason: message };
+    }
+  } else if (choice === 'wrong') {
+    message = 'Marked wrong. This question will not be filled automatically again.';
+    patch = to ? { state: 'filled', value: to, source: 'you', reason: message } : { state: 'needs', value: '', hint: message, source: 'rule', reason: '' };
+  } else if (choice === 'job') {
+    message = 'Kept for this job only. Nothing was learned.';
+    patch = to ? { state: 'filled', value: to, source: 'you', reason: message } : { state: 'needs', value: '', hint: message, source: 'rule', reason: '' };
+  } else return { ok: false, error: 'Unknown choice.' };
+  const feedback = addFeedback(await loadFeedback(), { question: it.label, from, to, choice, note, host: hostOf(rec.url), source: it.source });
+  await chrome.storage.local.set({ [STORAGE_KEY_FEEDBACK]: feedback });
+  await updateItem(tabId, frameId, acid, { ...patch, correction: null, done: false });
+  return { ok: true, message };
 }
 
 async function unlearnAnswer(id) {
@@ -368,6 +416,10 @@ const HANDLERS = {
           : null
       ).then(() => ({ ok: true })),
   },
+  'resolve-correction': {
+    allow: fromExtensionPage,
+    run: (msg) => resolveCorrection(msg.tabId, msg.frameId, msg.acid, String(msg.choice || ''), String(msg.note || '').slice(0, 500)),
+  },
   'add-skills': { allow: fromExtensionPage, run: (msg) => addSkills(msg.tabId, msg.frameId, msg.acid) },
   'stop-skills': { allow: fromExtensionPage, run: (msg) => stopSkills(msg.tabId, msg.frameId) },
   'learn-answer': { allow: fromContentScript, run: (msg, sender) => learnAnswer(sender.tab.id, sender.frameId, msg.acid, String(msg.value ?? '').slice(0, 6000)) },
@@ -403,4 +455,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // Test hook for the e2e smoke test (service worker console only; not reachable from pages).
-globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills };
+globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills, resolveCorrection };

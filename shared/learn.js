@@ -88,6 +88,47 @@ export function mergeAnswers(learned, profileAnswers) {
   return [...fromYou, ...(profileAnswers || [])];
 }
 
+// ---- Corrections: what you said when you changed something we filled ----
+
+export const STORAGE_KEY_FEEDBACK = 'feedback';
+export const CHOICES = ['job', 'everywhere', 'wrong'];
+const MAX_FEEDBACK = 500;
+
+/** Add one correction. Returns the new list (newest first). */
+export function addFeedback(list, { question, from, to, choice, note, host, source }, now = Date.now()) {
+  if (!CHOICES.includes(choice)) throw new Error(`Unknown choice ${choice}`);
+  const entry = {
+    id: `f${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    question: String(question || '').trim().replace(/\s*\*\s*$/, '').slice(0, 300),
+    q: normalizeQuestion(question),
+    from: String(from ?? '').slice(0, 2000),
+    to: String(to ?? '').slice(0, 2000),
+    choice,
+    note: String(note || '').trim().slice(0, 500),
+    host: host || '',
+    source: source || '',
+    at: now,
+  };
+  return [entry, ...(Array.isArray(list) ? list : [])].slice(0, MAX_FEEDBACK);
+}
+
+/** Questions never to fill again: the latest "wrong" per question, unless lifted later. */
+export function skipQuestions(list) {
+  const out = new Set();
+  const seen = new Set();
+  for (const e of Array.isArray(list) ? list : []) {
+    if (!e.q || seen.has(e.q)) continue;
+    seen.add(e.q);
+    if (e.choice === 'wrong' && !e.lifted) out.add(e.q);
+  }
+  return [...out];
+}
+
+/** Notes you meant for every application (future AI drafts use them as writing rules). */
+export function writingNotes(list) {
+  return (Array.isArray(list) ? list : []).filter((e) => e.note && e.choice !== 'job').map((e) => ({ question: e.question, note: e.note }));
+}
+
 /** Validate an imported learned-answers file. */
 export function parseLearnedFile(text) {
   let obj;

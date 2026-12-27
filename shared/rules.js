@@ -11,7 +11,7 @@
 // Hard rules: never guess, never overwrite a value already on the page, never touch
 // dropdowns/radios/checkboxes/files, never fill a value containing a blocked term.
 
-import { findAnswer } from './match.js';
+import { findAnswer, normalizeQuestion } from './match.js';
 import { findBlockedTerm } from './profile.js';
 
 const TEXT_KINDS = new Set(['text', 'number', 'date', 'textarea']);
@@ -232,6 +232,10 @@ export function planField(item, ctx) {
       ? { state: 'choose', skills: true, skillCount: skills.length, hint: `${skills.length} skills from your profile. Click "Add skills".`, source: 'profile' }
       : { state: 'choose', hint: 'Add a "skills" list to your profile to fill this.', source: 'rule' };
   }
+
+  // You marked a filled answer for this question as wrong: never fill it automatically again.
+  if (isText && ctx.skip && ctx.skip.has(normalizeQuestion(item.label)) && !nz(item.value))
+    return { state: 'needs', hint: 'You marked the filled answer as wrong before, so this is left for you.', source: 'rule' };
 
   const saved = findAnswer(item.label, P.answers || []);
   const mapped = mapProfile(item, ctx);

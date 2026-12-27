@@ -133,6 +133,18 @@ ol.rows { list-style: none; margin: 0; padding: 4px 0; background: var(--surface
 .why:empty { display: none; }
 .tools { display: flex; gap: 0; margin-top: -4px; }
 
+/* Correction question */
+.correction { margin-top: 8px; padding: 10px; border-radius: 9px; background: var(--check-soft); }
+.c-title { font-size: .86rem; font-weight: 650; color: var(--check); }
+.c-diff { margin-top: 4px; font-size: .84rem; color: var(--muted); overflow-wrap: anywhere; }
+.c-diff s { color: var(--faint); }
+.c-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.c-choices .btn { background: var(--surface); }
+.c-note { width: 100%; margin-top: 8px; min-height: 30px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: .92rem; }
+.c-note:focus { outline: none; border-color: var(--accent); }
+.c-msg { margin-top: 6px; font-size: .86rem; color: var(--failed); }
+.c-msg:empty { display: none; }
+
 /* Skills box run */
 .skills-run { margin-top: 8px; }
 .mini-matrix .matrix { height: 12px; }

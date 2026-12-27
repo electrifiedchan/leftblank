@@ -7,10 +7,11 @@ import { mergeAnswers } from './learn.js';
 export const STATES = ['needs', 'check', 'choose', 'failed', 'filled'];
 
 /** learned: answers you typed before (they win over answers imported with the profile). */
-export function buildPlan(scan, profile, learned = []) {
+/** skip: normalized questions you marked "It was wrong" (never filled automatically again). */
+export function buildPlan(scan, profile, learned = [], skip = []) {
   const hints = (scan.frames || []).map((f) => f.hints || '').join(' ');
   const workMode = detectWorkMode(hints);
-  const ctx = { profile: { ...(profile || {}), answers: mergeAnswers(learned, profile && profile.answers) }, workMode };
+  const ctx = { profile: { ...(profile || {}), answers: mergeAnswers(learned, profile && profile.answers) }, workMode, skip: new Set(skip) };
   const items = [];
   for (const frame of scan.frames || []) {
     for (const it of groupForDisplay(frame.fields)) {

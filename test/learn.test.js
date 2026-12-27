@@ -88,6 +88,21 @@ test('works with no profile at all (learning still fills)', () => {
   assert.equal(p.items[0].value, 'Python');
 });
 
+test('corrections: "It was wrong" stops auto-fill for that question; "Allow again" lifts it', async () => {
+  const { addFeedback, skipQuestions, writingNotes } = await import('../shared/learn.js');
+  let fb = addFeedback([], { question: 'Full name *', from: 'Asha Rao', to: 'Asha R. Rao', choice: 'wrong', note: 'use my legal name' }, 1);
+  fb = addFeedback(fb, { question: 'Why us?', from: 'x', to: 'y', choice: 'job', note: 'only for this company' }, 2);
+  assert.deepEqual(skipQuestions(fb), ['full name']);
+  const scan = { frames: [{ frameId: 0, hints: '', fields: [{ acid: '1', kind: 'text', type: 'text', label: 'Full name', name: '', id: '', value: '', options: [] }] }] };
+  const p = buildPlan(scan, P, [], skipQuestions(fb));
+  assert.equal(p.items[0].state, 'needs');
+  assert.equal(p.items[0].fill, undefined);
+  assert.deepEqual(writingNotes(fb), [{ question: 'Full name', note: 'use my legal name' }], 'job-only notes are not reused');
+  fb[1] = { ...fb[1], lifted: true };
+  assert.deepEqual(skipQuestions(fb), []);
+  assert.throws(() => addFeedback([], { question: 'q', choice: 'nope' }));
+});
+
 test('learned-answers file import', () => {
   assert.equal(parseLearnedFile('nope').ok, false);
   const r = parseLearnedFile(JSON.stringify({ learned: [{ question: 'Q', answer: 'A' }, { question: '', answer: 'x' }] }));

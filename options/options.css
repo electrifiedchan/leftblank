@@ -108,3 +108,6 @@ ol.learned { list-style: none; margin: 8px 0 0; padding: 0; }
 .tag { display: inline-block; padding: 0 7px; margin-right: 6px; border-radius: 5px; font-size: 11.5px; font-weight: 650; background: var(--raised); color: var(--muted); }
 .tag.essay { background: var(--accent-soft); color: var(--accent); }
 .ledit { margin-top: 8px; }
+.sublabel { margin: 22px 0 2px; font-size: 13px; font-weight: 650; }
+.wrong-row { display: flex; gap: 10px; align-items: center; }
+.wrong-row .lq { font-weight: 550; }
