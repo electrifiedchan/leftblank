@@ -28,8 +28,43 @@ From hands-on reviews and user reports (paraphrased):
 
 ## Interface
 
-- **Side panel, top line:** page status and three counts: *Filled*, *Check*, *Needs you*.
-- **One main button:** "Fill this page". A second, quieter one: "Undo fill" puts back what was there before.
-- **Lists, in this order:** Needs you (orange), Check (blue), Filled (green, folded). Each row shows the question, the value, and where it came from (Profile, Learned, AI draft). Click a row to jump to the field.
-- **On the page:** green, blue and orange outlines that match the lists. A small "Saved for next time · Undo" note when you answer a NEW field.
-- **Style:** system font, neutral colours, light and dark mode, full keyboard use. No gradients, no sparkle icons, no emoji, no chat bubbles.
+Learned from Bitwarden, Linear, GitHub status checks, the GOV.UK error summary, axe DevTools and Chrome's own side panels (references collected Dec 27, 2026).
+
+### Side panel layout
+
+One narrow column, top to bottom:
+
+1. **Page line:** site and job title. If the form changed after the last fill or scan: "Page changed · Scan again" (results are never shown as current when they're stale).
+2. **Counts:** "3 need you · 2 to check · 11 filled". Text, not charts.
+3. **One main button:** "Fill this page". Next to it, quieter: "Undo fill". Settings and export live in the Options page, not here.
+4. **Lists, in this order:** Needs you, To check, You choose, Filled (folded by default), Couldn't fill.
+5. **Row:** question (wraps, never cut off), the value or hint, and its source (Profile, Saved answer, AI suggestion). Actions sit on their own buttons: "Show" scrolls to the field; "Use" for essay and AI suggestions. Long details open inline under the row.
+
+### Status states
+
+Every state has an icon, a word and a colour, so it works without colour too.
+
+| State | When | Look |
+|---|---|---|
+| Filled | Value typed from your profile or a saved answer, and it stuck | Green check, "Filled" |
+| To check | Similar saved answer, or a "verify" answer (work authorization, how did you hear) | Blue dot, "Check" |
+| Needs you | Text field with no known answer (NEW) | Amber triangle, "Needs you" |
+| You choose | Dropdown, radio, checkbox, or a never-fill field. Shows the hint from your profile | Hollow circle, "You choose" |
+| Couldn't fill | The site rejected or reset the value | Red cross, reason, "Try again" |
+
+A skipped field is never shown green.
+
+### On the page
+
+- One small button, bottom-right. It can be hidden for the page or turned off. It never opens on its own over a field.
+- Outlines on fields that match the states above (same colours plus a small corner tag, so colour isn't the only signal).
+- After you answer a NEW field: a small "Saved for next time · Undo" note that fades. No other pop-ups.
+- Keyboard shortcut for "Fill this page".
+
+### Style and accessibility
+
+- System font, semantic colour tokens for light and dark mode, borders instead of shadows.
+- Text contrast at least 4.5:1, icons and focus rings at least 3:1, visible focus everywhere.
+- Works with keyboard only. Status changes are announced politely and never move focus.
+- Reflows at 320 px wide and at 200% text size. Click targets at least 24 px.
+- AI output is labelled "AI suggestion" and says what it's based on. No sparkle icons, no emoji, no gradients, no nags, no badges except the count.
