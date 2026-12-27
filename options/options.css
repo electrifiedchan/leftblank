@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; --fg: #111827; --muted: #6b7280; --line: #d1d5db; --bg: #fff; --blue: #1d4ed8; }
+@media (prefers-color-scheme: dark) { :root { --fg: #f3f4f6; --muted: #9ca3af; --line: #4b5563; --bg: #111827; --blue: #60a5fa; } }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 720px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 20px; }
+h2 { font-size: 16px; margin-top: 28px; }
+.muted { color: var(--muted); }
+code { font-size: 12px; }
+.status { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+.status dt { font-weight: 600; }
+.status dd { margin: 0; }
+.warnings { color: #b45309; padding-left: 18px; }
+form { margin-top: 14px; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+.file-btn { display: inline-block; margin: 0; font-weight: 600; background: var(--blue); color: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.file-btn { position: relative; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; width: 1px; height: 1px; }
+.file-btn:focus-within { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.errors { color: #dc2626; }
+input { flex: 1 1 280px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+button { font: inherit; font-weight: 600; background: var(--blue); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.secondary { background: transparent; color: var(--blue); border: 1px solid var(--line); }
+button[disabled] { opacity: .6; cursor: progress; }
+#test-result.ok { color: #15803d; font-weight: 600; }
+#test-result.err { color: #dc2626; font-weight: 600; }

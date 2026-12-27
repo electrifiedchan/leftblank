@@ -1,0 +1,120 @@
+{
+  "schema": "apply-copilot/profile@1",
+  "_help": "Example profile for a made-up person. Copy it, replace the values with yours, and import it on the options page. Use null for anything you don't want filled automatically; those fields are marked NEW and you answer them once on the form. Keys starting with _ are ignored.",
+
+  "personal": {
+    "firstName": "Asha",
+    "lastName": "Rao",
+    "fullName": "Asha Rao",
+    "preferredName": "Asha",
+    "email": "asha.rao@example.com",
+    "phone": "+91 90000 00000",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "country": "India",
+    "location": "Pune, Maharashtra, India",
+    "dateOfBirth": null,
+    "languages": ["English", "Hindi", "Marathi"],
+    "pronouns": null,
+    "legalNameNote": "Matches passport."
+  },
+
+  "links": {
+    "linkedin": "https://www.linkedin.com/in/example",
+    "github": "https://github.com/example",
+    "portfolio": "https://example.com",
+    "other": []
+  },
+
+  "education": [
+    {
+      "school": "Example Institute of Technology",
+      "degree": "B.Tech",
+      "field": "Computer Science",
+      "startYear": "2022",
+      "endYear": "2026",
+      "grade": "8.1",
+      "gradeScale": "10"
+    }
+  ],
+
+  "experience": [
+    {
+      "title": "Software Intern",
+      "company": "Example Corp",
+      "location": "Pune",
+      "start": "2025-06",
+      "end": "2025-08",
+      "current": false,
+      "description": "Built internal dashboards in React and wrote API tests."
+    }
+  ],
+
+  "projects": [
+    {
+      "name": "Example Project",
+      "summary": "One line on what it does and one result.",
+      "repo": "https://github.com/example/project",
+      "demo": "https://example.com/demo",
+      "keywords": ["web", "react"]
+    }
+  ],
+
+  "availability": {
+    "startDate": "2026-07-01",
+    "startDateText": "Available from July 1, 2026",
+    "duration": "Up to 6 months",
+    "noticePeriod": "Immediate",
+    "workMode": "Remote or on-site in Pune",
+    "willingToRelocate": null,
+    "preferredLocations": ["Remote", "Pune"]
+  },
+
+  "workAuthorization": {
+    "citizenship": "Indian",
+    "authorizedCountries": ["India"],
+    "needsSponsorship": "No"
+  },
+
+  "compensation": {
+    "currency": "INR",
+    "expectedAnnual": {
+      "text": "6-8 LPA",
+      "numeric": "600000",
+      "min": "600000",
+      "max": "800000",
+      "freeText": "6-8 LPA, negotiable"
+    },
+    "expectedMonthly": {
+      "text": null,
+      "numeric": null
+    },
+    "current": null
+  },
+
+  "eeo": {
+    "gender": null,
+    "race": null,
+    "hispanicLatino": null,
+    "veteran": null,
+    "disability": null
+  },
+
+  "answers": [
+    { "question": "How did you hear about us?", "answer": "Company careers page" },
+    { "question": "Are you willing to work night shifts?", "answer": "No" }
+  ],
+
+  "rules": {
+    "blockedTerms": ["jQuery"],
+    "neverFill": ["postal address", "street address", "pin code", "zip code"],
+    "notes": "Monthly stipend and annual CTC are different fields. Never put one in the other."
+  },
+
+  "resumes": [
+    { "key": "general", "file": "Asha_Rao_Resume.pdf", "keywords": [] },
+    { "key": "data", "file": "Asha_Rao_Resume_Data.pdf", "keywords": ["data", "analytics", "sql"] }
+  ],
+
+  "aiContext": "Facts the AI may use when it drafts answers to essay questions. Write claims you can defend, with the caveats next to them. The AI is told to use only this text and the fields above, and to write [NEEDS ME: ...] when a fact is missing."
+}

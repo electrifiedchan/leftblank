@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture: Lever-style application</title></head>
+<body>
+  <h1>Fixture application form (local test page, not a real job)</h1>
+  <form id="app" action="/should-never-be-called" method="post">
+    <div class="application-question">
+      <div class="application-label">Full name <span>✱</span></div>
+      <input type="text" name="name" required>
+    </div>
+    <label for="email">Email *</label>
+    <input id="email" type="email" name="email" required>
+    <label>Phone <input type="tel" name="phone"></label>
+    <div>
+      <label for="country">Country</label>
+      <select id="country" name="country"><option>Select…</option><option>India</option><option>United States</option></select>
+    </div>
+    <div class="field">
+      <div class="label">Location (city)</div>
+      <input role="combobox" aria-autocomplete="list" class="select__input" id="loc">
+      <input aria-hidden="true" tabindex="-1" required style="opacity:0;position:absolute" name="loc-shadow">
+    </div>
+    <fieldset>
+      <legend>Are you willing to work on-site in Bengaluru?</legend>
+      <label><input type="radio" name="onsite" value="yes"> Yes</label>
+      <label><input type="radio" name="onsite" value="no"> No</label>
+    </fieldset>
+    <fieldset>
+      <legend>Which languages do you speak?</legend>
+      <label><input type="checkbox" name="lang-en"> English</label>
+      <label><input type="checkbox" name="lang-kn"> Kannada</label>
+    </fieldset>
+    <label for="why">Why do you want to join us?</label>
+    <textarea id="why" name="why" maxlength="500"></textarea>
+    <label for="resume">Resume/CV</label>
+    <input id="resume" type="file" name="resume" accept=".pdf" style="display:none">
+    <input type="password" name="pw" placeholder="should be skipped">
+    <input type="hidden" name="token" value="x">
+    <input type="text" name="hidden-field" style="display:none">
+    <input type="text" name="disabled-field" disabled>
+    <button type="submit" id="submit-btn">Submit application</button>
+  </form>
+  <iframe id="gh" src="https://job-boards.greenhouse.io/embed/job_app?for=fixture&amp;token=123" width="600" height="300"></iframe>
+  <script>
+    window.__submitted = 0;
+    document.getElementById('app').addEventListener('submit', (e) => { e.preventDefault(); window.__submitted++; });
+    document.getElementById('submit-btn').addEventListener('click', () => { window.__submitClicks = (window.__submitClicks || 0) + 1; });
+  </script>
+</body>
+</html>

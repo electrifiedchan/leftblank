@@ -1,0 +1,13 @@
+{
+  "name": "apply-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome MV3 extension that autofills job application forms and never submits.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "test:e2e": "node test/e2e/load-extension.mjs",
+    "build:v3": "node scripts/build-v3-context.mjs",
+    "build:icons": "node scripts/make-icons.mjs"
+  }
+}

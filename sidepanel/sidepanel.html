@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply Copilot</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <h1>Apply Copilot</h1>
+    <p class="mode">Scan only (Milestone 1). Nothing is filled or submitted.</p>
+    <div class="page">
+      <div id="page-title" class="page-title">No scan yet</div>
+      <div id="page-host" class="page-host"></div>
+    </div>
+    <div class="actions">
+      <button id="scan" type="button">Scan this page</button>
+      <a id="options" href="#">Options</a>
+    </div>
+    <div id="summary" class="summary" role="status" aria-live="polite"></div>
+  </header>
+  <main id="frames"></main>
+  <template id="frame-tpl">
+    <section class="frame">
+      <h2><span class="frame-name"></span> <span class="frame-host"></span></h2>
+      <ol class="fields"></ol>
+    </section>
+  </template>
+  <template id="field-tpl">
+    <li class="field" tabindex="0" title="Click to show this field on the page">
+      <div class="label"></div>
+      <div class="meta">
+        <span class="kind"></span>
+        <span class="req" hidden>Required</span>
+        <span class="has" hidden>Has value</span>
+        <span class="opts"></span>
+      </div>
+      <div class="choices" hidden></div>
+      <div class="ident"></div>
+    </li>
+  </template>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

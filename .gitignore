@@ -1,0 +1,21 @@
+.env
+node_modules/
+data/*
+!data/.gitkeep
+config/nim.local.json
+*.zip
+*.crx
+*.pem
+
+# Personal files. These stay on this machine and never go to GitHub.
+private/
+HANDOFF.md
+START_PROMPT.md
+reference/
+shared/v3-context.js
+scripts/build-v3-context.mjs
+test/v3-context.test.js
+profile*.json
+!docs/profile.example.json
+answers*.json
+gemini-code-*.json

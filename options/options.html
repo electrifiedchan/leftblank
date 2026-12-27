@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply Copilot options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Apply Copilot options</h1>
+
+    <section aria-labelledby="profile-h">
+      <h2 id="profile-h">Profile</h2>
+      <p class="muted">Your facts, stored only in this browser. Fields left empty are never guessed: they are marked NEW on forms and learned once you answer them. To build the file, see <code>docs/profile-prompt.md</code>.</p>
+
+      <dl class="status">
+        <dt>Profile</dt><dd id="profile-status">Checking…</dd>
+      </dl>
+      <p id="profile-unknown" class="muted" hidden></p>
+      <ul id="profile-messages" class="warnings"></ul>
+
+      <div class="row">
+        <label class="file-btn">Import JSON file<input id="profile-file" type="file" accept=".json,application/json"></label>
+        <button id="profile-paste-toggle" type="button" class="secondary">Paste JSON</button>
+        <button id="profile-export" type="button" class="secondary" disabled>Export</button>
+        <button id="profile-remove" type="button" class="secondary" disabled>Remove</button>
+      </div>
+      <form id="profile-paste-form" hidden>
+        <label for="profile-text">Profile JSON</label>
+        <textarea id="profile-text" rows="10" spellcheck="false"></textarea>
+        <div class="row"><button type="submit">Import</button></div>
+      </form>
+    </section>
+
+    <section aria-labelledby="nim-h">
+      <h2 id="nim-h">NVIDIA NIM</h2>
+      <p class="muted">The key is kept in this extension only. It is never shown again after saving, never logged, and only sent to integrate.api.nvidia.com. A key saved here overrides <code>config/nim.local.json</code>.</p>
+
+      <dl class="status">
+        <dt>Key</dt><dd id="key-status">Checking…</dd>
+        <dt>Model</dt><dd id="model-status">…</dd>
+      </dl>
+      <ul id="warnings" class="warnings"></ul>
+
+      <form id="key-form" autocomplete="off">
+        <label for="key">Paste a new key</label>
+        <div class="row">
+          <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="nvapi-…">
+          <button type="submit">Save key</button>
+          <button id="remove-key" type="button" class="secondary">Remove saved key</button>
+        </div>
+      </form>
+
+      <form id="model-form" autocomplete="off">
+        <label for="model">Model</label>
+        <div class="row">
+          <input id="model" name="model" type="text" spellcheck="false">
+          <button type="submit">Save model</button>
+          <button id="reset-model" type="button" class="secondary">Use default</button>
+        </div>
+      </form>
+
+      <div class="row">
+        <button id="test" type="button">Test NIM key</button>
+        <span id="test-result" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Coming in later milestones</h2>
+      <p class="muted">Learned answers (view, edit, export, import) and resume import.</p>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

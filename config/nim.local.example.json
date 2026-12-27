@@ -1,0 +1,9 @@
+{
+  "_how": "Copy this file to nim.local.json in the same folder and paste your key. nim.local.json is gitignored. Only the extension's service worker reads it.",
+  "apiKey": "nvapi-PASTE-YOUR-KEY-HERE",
+  "baseUrl": "https://integrate.api.nvidia.com/v1",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "enableThinking": false,
+  "timeoutMs": 12000,
+  "maxTokens": 600
+}
