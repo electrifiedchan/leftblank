@@ -101,7 +101,7 @@ try {
   await opts.setInputFiles('#profile-file', path.join(ROOT, 'docs', 'profile.example.json'));
   await opts.waitForFunction(() => document.getElementById('profile-status').textContent.startsWith('Asha Rao'));
   check('example profile imports from a file', true);
-  check('unknown fields are listed after import', /dateOfBirth/.test(await opts.locator('#profile-unknown').textContent()));
+  check('unknown fields are listed after import', /date of birth/.test(await opts.locator('#profile-unknown').textContent()));
 
   await opts.click('#profile-paste-toggle');
   await opts.fill('#profile-text', '{"schema":"apply-copilot/profile@1","personal":{"fullName":"X Y","email":"x@y.co"},"projects":[{"name":"p","summary":"uses jQuery"}],"rules":{"blockedTerms":["jQuery"]}}');
@@ -114,7 +114,7 @@ try {
   withEssay.answers.push({ question: 'Why do you want to join us?', answer: ESSAY, kind: 'essay' });
   await opts.fill('#profile-text', JSON.stringify(withEssay));
   await opts.click('#profile-paste-form button[type=submit]');
-  await opts.waitForFunction(() => / 3 saved answers/.test(document.getElementById('profile-status').textContent));
+  await opts.waitForFunction(() => /3 saved answers/.test(document.getElementById('profile-stats').textContent));
   check('pasted profile with an essay answer imports', true);
 
   // ---- Job page: button and preview ----

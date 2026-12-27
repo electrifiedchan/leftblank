@@ -1,38 +1,74 @@
-// Options page. Writes the NIM key to storage but never reads it back or shows it.
+// Settings page. Writes the NIM key to storage but never reads it back or shows it.
 // Status and the key test come from the service worker, which never returns the key.
 
 import { DEFAULT_MODEL, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, isUsableKey, isValidModel } from '../shared/nim-config.js';
 import { STORAGE_KEY_PROFILE, findBlockedTerm, listUnknown, parseProfileText, summarize } from '../shared/profile.js';
 import { STORAGE_KEY_LEARNED, parseLearnedFile, upsertLearned } from '../shared/learn.js';
+import { ICONS, setIcon } from '../shared/icons.js';
 
 const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const chip = (n, word, cls = '') => {
+  const c = el('span', `chip ${cls}`.trim());
+  if (n !== null) c.append(el('b', '', String(n)));
+  c.append(word);
+  return c;
+};
+
+setIcon($('learn-tile'), 'chat');
+setIcon($('ai-tile'), 'chip');
+setIcon($('privacy-tile'), 'lock');
+setIcon($('search-icon'), 'search');
 
 // ---- Profile ----
 
 function showProfileMessages(errors = [], warnings = []) {
-  const ul = $('profile-messages');
-  ul.replaceChildren(
-    ...errors.map((t) => Object.assign(document.createElement('li'), { textContent: t, className: 'errors' })),
-    ...warnings.map((t) => Object.assign(document.createElement('li'), { textContent: t }))
+  $('profile-messages').replaceChildren(
+    ...errors.map((t) => el('li', 'errors', t)),
+    ...warnings.map((t) => el('li', '', t))
   );
 }
 
 async function refreshProfile() {
   const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
-  const has = !!p;
-  $('profile-export').disabled = !has;
-  $('profile-remove').disabled = !has;
-  const unknown = $('profile-unknown');
-  if (!has) {
+  $('profile-export').disabled = !p;
+  $('profile-remove').disabled = !p;
+  const stats = $('profile-stats');
+  stats.replaceChildren();
+  if (!p) {
     $('profile-status').textContent = 'Not imported yet';
-    unknown.hidden = true;
+    $('profile-meta').textContent = 'Import your profile file to start filling forms.';
+    setIcon($('profile-avatar'), 'user');
+    $('profile-unknown-row').hidden = true;
     return;
   }
   const s = summarize(p);
-  $('profile-status').textContent = `${s.name} <${s.email}>: ${s.education} education, ${s.experience} experience, ${s.projects} projects, ${s.answers} saved answers, ${s.blockedTerms} blocked terms${s.hasAiContext ? ', AI context' : ''}`;
+  $('profile-status').textContent = s.name;
+  $('profile-avatar').textContent = s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const meta = $('profile-meta');
+  meta.replaceChildren(s.email);
+  if (s.hasAiContext) meta.append(el('span', 'sep', '·'), 'AI context included');
+  stats.append(
+    chip(s.education, ' education'),
+    chip(s.experience, ' experience'),
+    chip(s.projects, ' projects'),
+    chip(s.skills, ' skills'),
+    chip(s.answers, ' saved answers'),
+    chip(s.blockedTerms, ' blocked words')
+  );
   const u = listUnknown(p);
-  unknown.hidden = !u.length;
-  unknown.textContent = u.length ? `Not set, will be asked on forms: ${u.join(', ')}` : '';
+  $('profile-unknown-row').hidden = !u.length;
+  const NAMES = {
+    'compensation.current': 'current CTC', 'compensation.expectedMonthly': 'monthly stipend', 'compensation.expectedAnnual': 'expected CTC',
+    'workAuthorization.needsSponsorship': 'visa sponsorship', 'workAuthorization.citizenship': 'citizenship', 'availability.startDate': 'start date',
+    'availability.noticePeriod': 'notice period', 'personal.dateOfBirth': 'date of birth', 'links.portfolio': 'portfolio link',
+  };
+  $('profile-unknown').replaceChildren(...u.map((k) => chip(null, NAMES[k] || k.split('.').pop().replace(/([A-Z])/g, ' $1').toLowerCase(), 'warn')));
 }
 
 async function importProfileText(text) {
@@ -49,13 +85,11 @@ $('profile-file').addEventListener('change', async (e) => {
   e.target.value = '';
   if (file) await importProfileText(await file.text());
 });
-
 $('profile-paste-toggle').addEventListener('click', () => {
   const f = $('profile-paste-form');
   f.hidden = !f.hidden;
   if (!f.hidden) $('profile-text').focus();
 });
-
 $('profile-paste-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (await importProfileText($('profile-text').value)) {
@@ -64,15 +98,17 @@ $('profile-paste-form').addEventListener('submit', async (e) => {
   }
 });
 
-$('profile-export').addEventListener('click', async () => {
-  const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
-  if (!p) return;
-  const url = URL.createObjectURL(new Blob([`${JSON.stringify(p, null, 2)}\n`], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'apply-copilot-profile.json' });
+function download(name, data) {
+  const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+}
 
+$('profile-export').addEventListener('click', async () => {
+  const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
+  if (p) download('apply-copilot-profile.json', p);
+});
 $('profile-remove').addEventListener('click', async () => {
   if (!confirm('Remove your profile from this browser? Export it first if you have no copy.')) return;
   await chrome.storage.local.remove(STORAGE_KEY_PROFILE);
@@ -82,7 +118,7 @@ $('profile-remove').addEventListener('click', async () => {
 
 refreshProfile();
 
-// ---- Saved answers (learned from your typing) ----
+// ---- Saved answers ----
 
 const getLearned = async () => (await chrome.storage.local.get(STORAGE_KEY_LEARNED))[STORAGE_KEY_LEARNED] || [];
 const setLearned = (list) => chrome.storage.local.set({ [STORAGE_KEY_LEARNED]: list });
@@ -90,64 +126,76 @@ async function blockedTerms() {
   const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
   return (p && p.rules && p.rules.blockedTerms) || [];
 }
+const say = (t) => ($('learned-count').textContent = t);
+let editing = null;
 
 async function renderLearned() {
   const list = await getLearned();
   const q = $('learned-search').value.trim().toLowerCase();
   const shown = q ? list.filter((e) => `${e.question} ${e.answer}`.toLowerCase().includes(q)) : list;
-  $('learned-count').textContent = list.length ? `${list.length} saved answer${list.length === 1 ? '' : 's'}${q ? `, ${shown.length} shown` : ''}.` : 'Nothing saved yet. Type an answer into a NEW field on a form and it appears here.';
+  say(list.length ? `${list.length} saved answer${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}` : 'Nothing saved yet. Type an answer into a NEW field on a form and it appears here.');
   const ol = $('learned-list');
   ol.replaceChildren();
   for (const e of shown.slice(0, 300)) {
     const li = $('learned-tpl').content.firstElementChild.cloneNode(true);
     li.querySelector('.lq').textContent = e.question;
+    li.querySelector('.lanswer').textContent = e.answer;
+    const meta = li.querySelector('.lmeta');
+    meta.append(el('span', `tag ${e.kind === 'essay' ? 'essay' : ''}`, e.kind === 'essay' ? 'Essay · suggested only' : 'Short'));
     const sites = (e.sites || []).slice(-3).join(', ');
-    li.querySelector('.lmeta').textContent = `${e.kind === 'essay' ? 'Essay (suggested only)' : 'Short answer'} · used ${e.uses || 1}× · ${new Date(e.lastUsed).toLocaleDateString()}${sites ? ` · ${sites}` : ''}`;
+    meta.append(`used ${e.uses || 1}× · ${new Date(e.lastUsed).toLocaleDateString()}${sites ? ` · ${sites}` : ''}`);
+    const edit = li.querySelector('.l-edit');
+    const del = li.querySelector('.l-delete');
+    edit.innerHTML = ICONS.edit;
+    del.innerHTML = ICONS.trash;
+    edit.setAttribute('aria-label', `Edit answer for ${e.question}`);
+    del.setAttribute('aria-label', `Delete answer for ${e.question}`);
+    const box = li.querySelector('.ledit');
     const ta = li.querySelector('.la');
     ta.value = e.answer;
-    ta.rows = e.kind === 'essay' ? 6 : 2;
+    ta.rows = e.kind === 'essay' ? 6 : 3;
     ta.setAttribute('aria-label', `Answer for ${e.question}`);
+    if (editing === e.id) box.hidden = false;
+    edit.addEventListener('click', () => {
+      box.hidden = !box.hidden;
+      editing = box.hidden ? null : e.id;
+      if (!box.hidden) ta.focus();
+    });
+    li.querySelector('.l-cancel').addEventListener('click', () => {
+      box.hidden = true;
+      editing = null;
+      ta.value = e.answer;
+    });
     li.querySelector('.l-save').addEventListener('click', async () => {
       const answer = ta.value.trim();
       if (!answer) return;
       const hit = findBlockedTerm(answer, await blockedTerms());
-      if (hit) {
-        $('learned-count').textContent = `Not saved: it contains "${hit}", which you blocked.`;
-        return;
-      }
+      if (hit) return say(`Not saved: it contains "${hit}", which you blocked.`);
       const all = await getLearned();
       const i = all.findIndex((x) => x.id === e.id);
       if (i >= 0) all[i] = { ...all[i], answer };
+      editing = null;
       await setLearned(all);
-      $('learned-count').textContent = 'Saved.';
+      await renderLearned();
+      say('Saved.');
     });
-    li.querySelector('.l-delete').addEventListener('click', async () => {
+    del.addEventListener('click', async () => {
       await setLearned((await getLearned()).filter((x) => x.id !== e.id));
       await renderLearned();
-      $('learned-count').textContent = 'Deleted.';
+      say('Deleted.');
     });
     ol.append(li);
   }
 }
 
 $('learned-search').addEventListener('input', renderLearned);
-
-$('learned-export').addEventListener('click', async () => {
-  const data = { schema: 'apply-copilot/learned@1', exportedAt: new Date().toISOString(), learned: await getLearned() };
-  const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }));
-  Object.assign(document.createElement('a'), { href: url, download: 'apply-copilot-saved-answers.json' }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
+$('learned-export').addEventListener('click', async () => download('apply-copilot-saved-answers.json', { schema: 'apply-copilot/learned@1', exportedAt: new Date().toISOString(), learned: await getLearned() }));
 $('learned-file').addEventListener('change', async (ev) => {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
   const r = parseLearnedFile(await file.text());
-  if (!r.ok) {
-    $('learned-count').textContent = r.error;
-    return;
-  }
+  if (!r.ok) return say(r.error);
   const blocked = await blockedTerms();
   let list = await getLearned();
   let added = 0;
@@ -162,49 +210,47 @@ $('learned-file').addEventListener('change', async (ev) => {
   }
   await setLearned(list);
   await renderLearned();
-  $('learned-count').textContent = `Imported ${added}.${refused ? ` ${refused} refused (blocked terms).` : ''}${r.skipped ? ` ${r.skipped} skipped (empty).` : ''}`;
+  say(`Imported ${added}.${refused ? ` ${refused} refused (blocked words).` : ''}${r.skipped ? ` ${r.skipped} skipped (empty).` : ''}`);
 });
 
-async function refreshLearningToggle() {
-  const { [STORAGE_KEY_SETTINGS]: s = {} } = await chrome.storage.local.get(STORAGE_KEY_SETTINGS);
-  $('learning-on').checked = s.learning !== false;
+async function getSettings() {
+  return (await chrome.storage.local.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS] || {};
 }
 $('learning-on').addEventListener('change', async (e) => {
-  const { [STORAGE_KEY_SETTINGS]: s = {} } = await chrome.storage.local.get(STORAGE_KEY_SETTINGS);
-  await chrome.storage.local.set({ [STORAGE_KEY_SETTINGS]: { ...s, learning: e.target.checked } });
-  $('learned-count').textContent = e.target.checked ? 'Learning is on.' : 'Learning is paused. Nothing you type is saved.';
+  await chrome.storage.local.set({ [STORAGE_KEY_SETTINGS]: { ...(await getSettings()), learning: e.target.checked } });
+  say(e.target.checked ? 'Learning is on.' : 'Learning is paused. Nothing you type is saved.');
 });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && STORAGE_KEY_LEARNED in changes && document.activeElement?.tagName !== 'TEXTAREA') renderLearned();
+  if (area === 'local' && STORAGE_KEY_LEARNED in changes && !editing) renderLearned();
+  if (area === 'local' && STORAGE_KEY_PROFILE in changes) refreshProfile();
 });
-
+getSettings().then((s) => ($('learning-on').checked = s.learning !== false));
 renderLearned();
-refreshLearningToggle();
 
 // ---- NVIDIA NIM ----
 
-const KEY_SOURCE = {
-  options: 'Saved on this page',
-  file: 'Loaded from config/nim.local.json',
-  none: 'Not set',
-};
-const MODEL_SOURCE = { options: 'set on this page', file: 'from config/nim.local.json', default: 'default' };
+const KEY_SOURCE = { options: 'Saved on this page', file: 'Loaded from config/nim.local.json', none: 'Not set' };
+const MODEL_SOURCE = { options: 'set here', file: 'from config/nim.local.json', default: 'default' };
+const PRESETS = [...$('model-select').options].map((o) => o.value).filter((v) => v !== 'custom');
 
 function setResult(text, kind = '') {
-  const el = $('test-result');
-  el.textContent = text;
-  el.className = kind;
+  const r = $('test-result');
+  r.textContent = text;
+  r.className = `result mono ${kind}`.trim();
 }
 
 async function refreshStatus() {
   const s = await chrome.runtime.sendMessage({ type: 'nim-status' });
   if (!s) return;
   $('key-status').textContent = KEY_SOURCE[s.keySource] || s.keySource;
-  $('model-status').textContent = `${s.model} (${MODEL_SOURCE[s.modelSource] || s.modelSource})`;
-  if (document.activeElement !== $('model')) $('model').value = s.model;
+  $('key-dot').className = `dot ${s.keySource === 'none' ? 'warn' : 'ok'}`;
+  $('model-status').textContent = `Using ${s.model} (${MODEL_SOURCE[s.modelSource] || s.modelSource})`;
+  const preset = PRESETS.includes(s.model);
+  $('model-select').value = preset ? s.model : 'custom';
+  $('model').hidden = preset;
+  if (!preset && document.activeElement !== $('model')) $('model').value = s.model;
   $('remove-key').disabled = s.keySource !== 'options';
-  const w = $('warnings');
-  w.replaceChildren(...(s.warnings || []).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('warnings').replaceChildren(...(s.warnings || []).map((t) => el('li', '', t)));
 }
 
 $('key-form').addEventListener('submit', async (e) => {
@@ -212,47 +258,34 @@ $('key-form').addEventListener('submit', async (e) => {
   const input = $('key');
   const key = input.value.trim();
   input.value = '';
-  if (!isUsableKey(key)) {
-    setResult('That does not look like an NVIDIA key. Nothing was saved.', 'err');
-    return;
-  }
+  if (!isUsableKey(key)) return setResult('That does not look like an NVIDIA key. Nothing was saved.', 'err');
   await chrome.storage.local.set({ [STORAGE_KEY_API_KEY]: key });
-  setResult('Key saved. Click "Test NIM key" to check it.', 'ok');
+  setResult('Key saved. Click "Test key" to check it.', 'ok');
   await refreshStatus();
 });
-
 $('remove-key').addEventListener('click', async () => {
   await chrome.storage.local.remove(STORAGE_KEY_API_KEY);
-  setResult('Saved key removed.', '');
+  setResult('Saved key removed.');
   await refreshStatus();
 });
-
-async function saveModel(model) {
-  const { [STORAGE_KEY_SETTINGS]: settings = {} } = await chrome.storage.local.get(STORAGE_KEY_SETTINGS);
-  const next = { ...settings };
-  if (model) next.nimModel = model;
-  else delete next.nimModel;
-  await chrome.storage.local.set({ [STORAGE_KEY_SETTINGS]: next });
-  await refreshStatus();
-}
-
+$('model-select').addEventListener('change', () => {
+  const custom = $('model-select').value === 'custom';
+  $('model').hidden = !custom;
+  if (custom) $('model').focus();
+});
 $('model-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const model = $('model').value.trim();
-  if (!isValidModel(model)) {
-    setResult('Model must look like "org/model-name".', 'err');
-    return;
-  }
-  await saveModel(model);
+  const pick = $('model-select').value;
+  const model = pick === 'custom' ? $('model').value.trim() : pick;
+  if (!isValidModel(model)) return setResult('Model must look like "org/model-name".', 'err');
+  const s = await getSettings();
+  const next = { ...s };
+  if (model === DEFAULT_MODEL) delete next.nimModel;
+  else next.nimModel = model;
+  await chrome.storage.local.set({ [STORAGE_KEY_SETTINGS]: next });
   setResult(`Model set to ${model}.`, 'ok');
+  await refreshStatus();
 });
-
-$('reset-model').addEventListener('click', async () => {
-  $('model').value = '';
-  await saveModel(null);
-  setResult(`Model reset (default is ${DEFAULT_MODEL}).`, '');
-});
-
 $('test').addEventListener('click', async () => {
   const btn = $('test');
   btn.disabled = true;
@@ -260,12 +293,23 @@ $('test').addEventListener('click', async () => {
   try {
     const r = await chrome.runtime.sendMessage({ type: 'nim-test' });
     if (!r) setResult('No answer from the extension.', 'err');
-    else setResult(r.ok ? `${r.message} with ${r.model}` : r.message || 'Test failed.', r.ok ? 'ok' : 'err');
+    else setResult(r.ok ? `${r.message} · ${r.model}` : r.message || 'Test failed.', r.ok ? 'ok' : 'err');
   } catch (e) {
     setResult(String((e && e.message) || e), 'err');
   } finally {
     btn.disabled = false;
   }
 });
-
 refreshStatus();
+
+// ---- Privacy ----
+
+$('wipe').addEventListener('click', async () => {
+  if (!confirm('Delete your profile, saved answers, NVIDIA key and settings from this browser? Export first if you want a copy.')) return;
+  await chrome.storage.local.remove([STORAGE_KEY_PROFILE, STORAGE_KEY_LEARNED, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS]);
+  await chrome.storage.session.clear().catch(() => {});
+  showProfileMessages();
+  await Promise.all([refreshProfile(), renderLearned(), refreshStatus()]);
+  $('learning-on').checked = true;
+  setResult('Everything was deleted.');
+});

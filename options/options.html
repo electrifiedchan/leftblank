@@ -3,99 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Apply Copilot options</title>
+  <title>Apply Copilot settings</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main>
-    <h1>Apply Copilot options</h1>
-
-    <section aria-labelledby="profile-h">
-      <h2 id="profile-h">Profile</h2>
-      <p class="muted">Your facts, stored only in this browser. Fields left empty are never guessed: they are marked NEW on forms and learned once you answer them. To build the file, see <code>docs/profile-prompt.md</code>.</p>
-
-      <dl class="status">
-        <dt>Profile</dt><dd id="profile-status">Checking…</dd>
-      </dl>
-      <p id="profile-unknown" class="muted" hidden></p>
-      <ul id="profile-messages" class="warnings"></ul>
-
-      <div class="row">
-        <label class="file-btn">Import JSON file<input id="profile-file" type="file" accept=".json,application/json"></label>
-        <button id="profile-paste-toggle" type="button" class="secondary">Paste JSON</button>
-        <button id="profile-export" type="button" class="secondary" disabled>Export</button>
-        <button id="profile-remove" type="button" class="secondary" disabled>Remove</button>
+    <header class="page-head">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor"/><path d="M7 8.5h10M7 12h10M7 15.5h5.5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="16" r="2.2" fill="#f59e0b"/></svg>
+      <div>
+        <h1>Settings</h1>
+        <p class="sub">Apply Copilot · everything stays in this browser</p>
       </div>
-      <form id="profile-paste-form" hidden>
+    </header>
+    <nav class="jump" aria-label="Sections">
+      <a href="#profile">Profile</a><a href="#answers">Saved answers</a><a href="#ai">AI</a><a href="#privacy">Privacy</a>
+    </nav>
+
+    <section class="panel" id="profile" aria-labelledby="profile-h">
+      <h2 class="label" id="profile-h">Profile</h2>
+      <div class="item">
+        <div class="tile avatar" id="profile-avatar" aria-hidden="true"></div>
+        <div class="item-body">
+          <div class="item-title" id="profile-status">Checking…</div>
+          <div class="meta" id="profile-meta"></div>
+          <div class="chips" id="profile-stats"></div>
+        </div>
+      </div>
+      <div class="item sub-item" id="profile-unknown-row" hidden>
+        <div class="item-body">
+          <div class="meta">Not set, asked on forms</div>
+          <div class="chips" id="profile-unknown"></div>
+        </div>
+      </div>
+      <ul id="profile-messages" class="messages"></ul>
+      <div class="bar">
+        <label class="btn primary file-btn"><span>Import file</span><input id="profile-file" type="file" accept=".json,application/json"></label>
+        <button id="profile-paste-toggle" type="button" class="btn ghost">Paste</button>
+        <button id="profile-export" type="button" class="btn ghost" disabled>Export</button>
+        <button id="profile-remove" type="button" class="btn danger-text" disabled>Remove</button>
+      </div>
+      <form id="profile-paste-form" class="inset" hidden>
         <label for="profile-text">Profile JSON</label>
         <textarea id="profile-text" rows="10" spellcheck="false"></textarea>
-        <div class="row"><button type="submit">Import</button></div>
+        <div class="bar"><button type="submit" class="btn primary">Import</button></div>
       </form>
+      <p class="hint">Build the file with <code>docs/profile-prompt.md</code>. Empty fields are never guessed: they are asked on forms and learned once you answer.</p>
     </section>
 
-    <section aria-labelledby="nim-h">
-      <h2 id="nim-h">NVIDIA NIM</h2>
-      <p class="muted">The key is kept in this extension only. It is never shown again after saving, never logged, and only sent to integrate.api.nvidia.com. A key saved here overrides <code>config/nim.local.json</code>.</p>
-
-      <dl class="status">
-        <dt>Key</dt><dd id="key-status">Checking…</dd>
-        <dt>Model</dt><dd id="model-status">…</dd>
-      </dl>
-      <ul id="warnings" class="warnings"></ul>
-
-      <form id="key-form" autocomplete="off">
-        <label for="key">Paste a new key</label>
-        <div class="row">
-          <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="nvapi-…">
-          <button type="submit">Save key</button>
-          <button id="remove-key" type="button" class="secondary">Remove saved key</button>
+    <section class="panel" id="answers" aria-labelledby="learned-h">
+      <h2 class="label" id="learned-h">Saved answers</h2>
+      <div class="item">
+        <div class="tile" id="learn-tile" aria-hidden="true"></div>
+        <div class="item-body">
+          <div class="item-title">Learn from what I type</div>
+          <div class="meta">Same question next time: filled. Reworded: suggested until you click Use. Long answers: essays, suggested only.</div>
         </div>
-      </form>
-
-      <form id="model-form" autocomplete="off">
-        <label for="model">Model</label>
-        <div class="row">
-          <input id="model" name="model" type="text" spellcheck="false">
-          <button type="submit">Save model</button>
-          <button id="reset-model" type="button" class="secondary">Use default</button>
-        </div>
-      </form>
-
-      <div class="row">
-        <button id="test" type="button">Test NIM key</button>
-        <span id="test-result" role="status" aria-live="polite"></span>
+        <label class="switch"><input id="learning-on" type="checkbox" aria-label="Learn from what I type"><span></span></label>
       </div>
-    </section>
-
-    <section aria-labelledby="learned-h">
-      <h2 id="learned-h">Saved answers</h2>
-      <p class="muted">Answers you typed into NEW fields. The same question is filled next time; a reworded one is only suggested until you click Use. Long answers are kept as essays and only suggested.</p>
-      <div class="row">
-        <label class="inline"><input id="learning-on" type="checkbox"> Learn from what I type</label>
+      <div class="bar">
+        <div class="search"><span id="search-icon" aria-hidden="true"></span><input id="learned-search" type="search" placeholder="Search saved answers" aria-label="Search saved answers"></div>
+        <button id="learned-export" type="button" class="btn ghost">Export</button>
+        <label class="btn ghost file-btn"><span>Import</span><input id="learned-file" type="file" accept=".json,application/json"></label>
       </div>
-      <div class="row">
-        <input id="learned-search" type="search" placeholder="Search saved answers" aria-label="Search saved answers">
-        <button id="learned-export" type="button" class="secondary">Export</button>
-        <label class="file-btn secondary-file">Import<input id="learned-file" type="file" accept=".json,application/json"></label>
-      </div>
-      <p id="learned-count" class="muted" role="status" aria-live="polite"></p>
+      <p id="learned-count" class="meta count-line" role="status" aria-live="polite"></p>
       <ol id="learned-list" class="learned"></ol>
       <template id="learned-tpl">
         <li class="learned-row">
-          <div class="lq"></div>
-          <div class="lmeta muted"></div>
-          <textarea class="la" rows="2" spellcheck="false"></textarea>
-          <div class="row">
-            <button type="button" class="small l-save">Save</button>
-            <button type="button" class="small secondary l-delete">Delete</button>
+          <div class="lhead">
+            <div class="lq"></div>
+            <div class="row-tools">
+              <button type="button" class="icon-btn l-edit" title="Edit"></button>
+              <button type="button" class="icon-btn l-delete" title="Delete"></button>
+            </div>
+          </div>
+          <div class="lanswer"></div>
+          <div class="lmeta meta"></div>
+          <div class="ledit" hidden>
+            <textarea class="la" rows="3" spellcheck="false"></textarea>
+            <div class="bar"><button type="button" class="btn small primary l-save">Save</button><button type="button" class="btn small ghost l-cancel">Cancel</button></div>
           </div>
         </li>
       </template>
     </section>
 
-    <section>
-      <h2>Coming in later milestones</h2>
-      <p class="muted">Resume import and AI drafts.</p>
+    <section class="panel" id="ai" aria-labelledby="nim-h">
+      <h2 class="label" id="nim-h">AI · NVIDIA NIM</h2>
+      <div class="item">
+        <div class="tile" id="ai-tile" aria-hidden="true"></div>
+        <div class="item-body">
+          <div class="item-title">API key</div>
+          <div class="meta"><span class="dot" id="key-dot"></span><span id="key-status">Checking…</span></div>
+        </div>
+      </div>
+      <ul id="warnings" class="messages"></ul>
+      <form id="key-form" class="inset" autocomplete="off">
+        <label for="key">Paste a new key</label>
+        <div class="bar">
+          <input id="key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="nvapi-…">
+          <button type="submit" class="btn primary">Save key</button>
+          <button id="remove-key" type="button" class="btn danger-text">Remove</button>
+        </div>
+        <p class="hint">Never shown again after saving, never logged, only sent to integrate.api.nvidia.com. Overrides <code>config/nim.local.json</code>.</p>
+      </form>
+      <form id="model-form" class="inset" autocomplete="off">
+        <label for="model-select">Model</label>
+        <div class="bar">
+          <select id="model-select">
+            <option value="nvidia/nemotron-3.5-lightning-30b-a3b">Nemotron 3.5 Lightning 30B · fast, default</option>
+            <option value="nvidia/nemotron-3.5-bolt-e4b">Nemotron 3.5 Bolt E4B · small</option>
+            <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">Nemotron 3.5 Super 120B · best, slower</option>
+            <option value="custom">Custom…</option>
+          </select>
+          <input id="model" name="model" type="text" spellcheck="false" placeholder="org/model-name" hidden>
+          <button type="submit" class="btn ghost">Save</button>
+        </div>
+        <p class="meta" id="model-status"></p>
+      </form>
+      <div class="bar">
+        <button id="test" type="button" class="btn primary">Test key</button>
+        <span id="test-result" class="result mono" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="panel" id="privacy" aria-labelledby="privacy-h">
+      <h2 class="label" id="privacy-h">Privacy</h2>
+      <div class="item">
+        <div class="tile" id="privacy-tile" aria-hidden="true"></div>
+        <div class="item-body">
+          <div class="item-title">Stored only in this browser</div>
+          <div class="meta">Profile, saved answers and key live in Chrome's extension storage. Nothing is sent anywhere except AI requests to NVIDIA with your key.</div>
+        </div>
+      </div>
+      <div class="bar"><button id="wipe" type="button" class="btn danger">Delete everything</button></div>
     </section>
   </main>
   <script type="module" src="options.js"></script>
