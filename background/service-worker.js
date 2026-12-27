@@ -6,11 +6,16 @@ import { nimStatus, testKey } from './nim.js';
 import { mergeFrameResults } from '../shared/scan-view.js';
 import { buildPlan, countStates } from '../shared/plan.js';
 import { STORAGE_KEY_PROFILE } from '../shared/profile.js';
+import { STORAGE_KEY_LEARNED, checkLearnable, revertLearned, upsertLearned } from '../shared/learn.js';
+import { STORAGE_KEY_SETTINGS } from '../shared/nim-config.js';
+import { hostOf } from '../shared/scan-view.js';
 
 const PAGE_PREFIX = 'page:';
+const UNDO_PREFIX = 'unlearn:';
 const EXT_ORIGIN = chrome.runtime.getURL('');
 const SETTLE_MS = 700;
-const CONTENT_FILES = ['content/scanner.js', 'content/filler.js'];
+const CONTENT_FILES = ['content/scanner.js', 'content/filler.js', 'content/learner.js'];
+const TEXT_KINDS = new Set(['text', 'number', 'date', 'textarea']);
 
 // Profile and NIM key live in storage.local. Keep that area away from content scripts.
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
@@ -64,6 +69,58 @@ async function saveRecord(tabId, rec) {
 async function loadProfile() {
   return (await chrome.storage.local.get(STORAGE_KEY_PROFILE))[STORAGE_KEY_PROFILE] || null;
 }
+async function loadLearning() {
+  const got = await chrome.storage.local.get([STORAGE_KEY_LEARNED, STORAGE_KEY_SETTINGS]);
+  const settings = got[STORAGE_KEY_SETTINGS] || {};
+  return { learned: got[STORAGE_KEY_LEARNED] || [], enabled: settings.learning !== false };
+}
+async function makePlan(s) {
+  const [profile, { learned }] = await Promise.all([loadProfile(), loadLearning()]);
+  return buildPlan(s, profile, learned);
+}
+
+// Tell each frame which text fields to watch for your typing.
+async function watchFrames(tabId, plan) {
+  const { enabled } = await loadLearning();
+  const byFrame = new Map();
+  for (const it of plan.items) {
+    if (!byFrame.has(it.frameId)) byFrame.set(it.frameId, []);
+    if (enabled && TEXT_KINDS.has(it.kind) && it.state !== 'choose') byFrame.get(it.frameId).push(String(it.acid));
+  }
+  for (const [fid, acids] of byFrame) {
+    await chrome.scripting
+      .executeScript({ target: { tabId, frameIds: [fid] }, func: (list) => globalThis.ApplyCopilotLearner && globalThis.ApplyCopilotLearner.watch(list), args: [acids] })
+      .catch(() => {});
+  }
+}
+
+// ---- Learning ----
+
+async function learnAnswer(tabId, frameId, acid, value, { viaUse = false, kind = null } = {}) {
+  const [rec, profile, { learned, enabled }] = await Promise.all([getRecord(tabId), loadProfile(), loadLearning()]);
+  if (!enabled) return { ok: false, silent: true, reason: 'learning paused' };
+  const it = rec && rec.plan && rec.plan.items.find((i) => i.frameId === frameId && String(i.acid) === String(acid));
+  if (!it) return { ok: false, silent: true, reason: 'unknown field' };
+  const check = checkLearnable({ item: it, value, profile });
+  if (!check.ok) return check;
+  const { list, entry, previous } = upsertLearned(learned, { question: it.label, answer: value, fieldKind: it.kind, host: hostOf(rec.url), kind });
+  await chrome.storage.local.set({ [STORAGE_KEY_LEARNED]: list });
+  await chrome.storage.session.set({ [UNDO_PREFIX + entry.id]: { previous } });
+  Object.assign(it, { state: 'filled', value: String(value).trim(), source: viaUse ? 'you' : 'learned', reason: previous ? 'Saved answer updated.' : 'Saved for next time.', suggestion: null, hint: '' });
+  rec.plan.counts = countStates(rec.plan.items);
+  await saveRecord(tabId, rec);
+  return { ok: true, id: entry.id, updated: !!previous, kind: entry.kind };
+}
+
+async function unlearnAnswer(id) {
+  const key = UNDO_PREFIX + id;
+  const got = await chrome.storage.session.get(key);
+  if (!got[key]) return { ok: false };
+  const { learned } = await loadLearning();
+  await chrome.storage.local.set({ [STORAGE_KEY_LEARNED]: revertLearned(learned, id, got[key].previous || null) });
+  await chrome.storage.session.remove(key);
+  return { ok: true };
+}
 
 async function inject(target) {
   await chrome.scripting.executeScript({ target, files: CONTENT_FILES });
@@ -107,7 +164,10 @@ function record(tabId, s, plan, extra = {}) {
 async function planTab(tabId, frameId = null) {
   try {
     const { scan: s } = await scan(tabId, frameId);
-    return saveRecord(tabId, record(tabId, s, buildPlan(s, await loadProfile())));
+    const plan = await makePlan(s);
+    const rec = await saveRecord(tabId, record(tabId, s, plan));
+    await watchFrames(tabId, plan);
+    return rec;
   } catch (e) {
     return saveRecord(tabId, { ok: false, tabId, error: friendlyError(e), scannedAt: Date.now() });
   }
@@ -134,7 +194,7 @@ function applyResults(items, frameId, results) {
 async function fillTab(tabId, frameId = null) {
   try {
     const { target, scan: s } = await scan(tabId, frameId);
-    const plan = buildPlan(s, await loadProfile());
+    const plan = await makePlan(s);
     const frames = target.frameIds || s.frames.map((f) => f.frameId);
     for (const fid of frames) {
       const items = plan.items.filter((i) => i.frameId === fid).map(({ acid, state, value, fill }) => ({ acid, state, value, fill: !!fill }));
@@ -160,7 +220,9 @@ async function fillTab(tabId, frameId = null) {
       applyResults(plan.items, fid, (r && r.result) || []);
     }
     plan.counts = countStates(plan.items);
-    return saveRecord(tabId, record(tabId, s, plan, { filledAt: Date.now() }));
+    const rec = await saveRecord(tabId, record(tabId, s, plan, { filledAt: Date.now() }));
+    await watchFrames(tabId, plan);
+    return rec;
   } catch (e) {
     return saveRecord(tabId, { ok: false, tabId, error: friendlyError(e), scannedAt: Date.now() });
   }
@@ -192,14 +254,21 @@ async function useValue(tabId, frameId, acid, value) {
   });
   const res = (r && r.result) || { ok: false, reason: 'Scan again.' };
   const rec = await getRecord(tabId);
+  let kind = null;
   if (rec && rec.plan) {
     const it = rec.plan.items.find((i) => i.frameId === frameId && String(i.acid) === String(acid));
+    kind = it && it.suggestion ? it.suggestion.kind : null;
     if (it) {
       if (res.ok) Object.assign(it, { state: 'filled', value, source: 'you', reason: 'Inserted when you clicked Use.', suggestion: null, done: true });
       else Object.assign(it, { reason: res.reason || it.reason });
     }
     rec.plan.counts = countStates(rec.plan.items);
     await saveRecord(tabId, rec);
+  }
+  // Clicking Use is your approval: remember the answer for this exact question too.
+  if (res.ok) {
+    const l = await learnAnswer(tabId, frameId, acid, value, { viaUse: true, kind });
+    return { ...res, learned: !!l.ok };
   }
   return res;
 }
@@ -220,6 +289,8 @@ const fromContentScript = (sender) => !!(sender.tab && Number.isInteger(sender.t
 const HANDLERS = {
   // Floating button on a page.
   'fill-page': { allow: fromContentScript, run: (msg, sender) => fillTab(sender.tab.id, sender.frameId) },
+  'learn-answer': { allow: fromContentScript, run: (msg, sender) => learnAnswer(sender.tab.id, sender.frameId, msg.acid, String(msg.value ?? '').slice(0, 6000)) },
+  'unlearn-answer': { allow: (s) => fromContentScript(s) || fromExtensionPage(s), run: (msg) => unlearnAnswer(String(msg.id || '')) },
   // Side panel and options page.
   'plan-tab': { allow: fromExtensionPage, run: (msg) => planTab(msg.tabId) },
   'fill-tab': { allow: fromExtensionPage, run: (msg) => fillTab(msg.tabId) },
@@ -251,4 +322,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // Test hook for the e2e smoke test (service worker console only; not reachable from pages).
-globalThis.__applyCopilot = { planTab, fillTab, undoTab };
+globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer };

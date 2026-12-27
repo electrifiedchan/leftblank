@@ -222,6 +222,56 @@ try {
   check('"Undo fill" removes the outlines', after.outlines === 0);
   check('side panel has no script errors', panelErrors.length === 0, panelErrors.join(' | '));
 
+  // ---- Learning ----
+  const learned = () => sw.evaluate(async () => (await chrome.storage.local.get('learned')).learned || []);
+  const typeInto = async (sel, text) => {
+    await page.click(sel);
+    await page.keyboard.type(text);
+    await page.keyboard.press('Tab');
+  };
+  check('"Use" on a saved essay also remembers it for this question', (await learned()).some((e) => e.question === 'Why do you want to join us?' && e.kind === 'essay'));
+  await typeInto('#laptop', 'Yes, my own');
+  const got = await waitFor(async () => (await learned()).find((e) => e.question === 'Do you have a laptop of your own?'));
+  check('typing an answer into a NEW field saves it', got && got.answer === 'Yes, my own' && got.kind === 'short', got && got.answer);
+  check('"Saved for next time" note appears on the page', await page.locator('#apply-copilot-toast').waitFor({ timeout: 3000 }).then(() => true, () => false));
+  const panelRow = await waitFor(async () => (await getRec(tabId)).plan.items.find((i) => i.label.startsWith('Do you have a laptop') && i.state === 'filled'));
+  check('side panel moves the row to Filled, "Learned from you"', panelRow && panelRow.source === 'learned');
+
+  await page.evaluate(() => {
+    const el = document.querySelector('#scripted');
+    el.value = 'set by a script';
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await typeInto('#frameworks', 'React and jQuery');
+  await page.waitForTimeout(600);
+  const all = await learned();
+  check('a value set by a script is never learned', !all.some((e) => e.answer === 'set by a script'));
+  check('a typed value with a blocked term is refused', !all.some((e) => /jquery/i.test(e.answer)));
+
+  await page.reload();
+  await page.locator('#apply-copilot-root').waitFor();
+  const rec2 = await sw.evaluate((t) => globalThis.__applyCopilot.fillTab(t), tabId);
+  const laptop = await page.inputValue('#laptop');
+  check('next visit: the same question is filled from what you typed', laptop === 'Yes, my own' && rec2.plan.items.find((i) => i.label.startsWith('Do you have a laptop'))?.source === 'learned', laptop);
+
+  await typeInto('#scripted', 'Chess');
+  await waitFor(async () => (await learned()).find((e) => e.answer === 'Chess'));
+  await page.bringToFront();
+  await page.waitForTimeout(200);
+  const toastBox = await page.locator('#apply-copilot-toast').boundingBox();
+  await page.mouse.click(toastBox.x + toastBox.width - 24, toastBox.y + toastBox.height / 2);
+  const gone = await waitFor(async () => !(await learned()).some((e) => e.answer === 'Chess'), 4000);
+  if (!gone && process.env.E2E_DEBUG) await page.screenshot({ path: process.env.E2E_DEBUG, clip: { x: 0, y: toastBox.y - 40, width: 500, height: toastBox.height + 80 } });
+  check('"Undo" on the note removes what was just saved', gone, gone ? '' : JSON.stringify(toastBox));
+
+  // Options: saved answers list, delete.
+  await opts.reload();
+  await opts.locator('.learned-row').first().waitFor({ timeout: 5000 });
+  const rows = await opts.locator('.learned-row .lq').allTextContents();
+  check('Options lists saved answers', rows.includes('Do you have a laptop of your own?'), rows.join(' | '));
+  await opts.locator('.learned-row', { hasText: 'Do you have a laptop' }).locator('.l-delete').click();
+  check('Options can delete a saved answer', await waitFor(async () => !(await learned()).some((e) => e.question === 'Do you have a laptop of your own?')));
+
   // ---- Options page / NIM ----
   await opts.reload();
   await opts.waitForFunction(() => document.getElementById('key-status').textContent !== 'Checking…');

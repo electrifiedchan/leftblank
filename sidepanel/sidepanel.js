@@ -14,7 +14,7 @@ const SECTIONS = [
   { state: 'choose', name: 'You choose', icon: '○' },
   { state: 'filled', name: 'Filled', icon: '✓', folded: true },
 ];
-const SOURCE = { profile: 'From your profile', saved: 'Saved answer', page: 'Already on the page', you: 'Inserted by you', rule: '' };
+const SOURCE = { profile: 'From your profile', saved: 'Saved answer', learned: 'Learned from you', page: 'Already on the page', you: 'Inserted by you', rule: '' };
 const KIND = { select: 'Dropdown', combo: 'Dropdown', choice: 'Choice', file: 'File' };
 
 let tabId = null;
@@ -168,7 +168,7 @@ function renderRow(it) {
     use.addEventListener('click', async () => {
       use.disabled = true;
       const r = await chrome.runtime.sendMessage({ type: 'use-value', tabId, frameId: it.frameId, acid: it.acid, value: it.suggestion.answer }).catch(() => null);
-      announce(r && r.ok ? 'Inserted. Read it before you submit.' : (r && r.reason) || 'Could not insert it.');
+      announce(r && r.ok ? `Inserted${r.learned ? ' and saved for this question' : ''}. Read it before you submit.` : (r && r.reason) || 'Could not insert it.');
       use.disabled = false;
     });
   }

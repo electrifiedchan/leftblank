@@ -67,9 +67,35 @@
       </div>
     </section>
 
+    <section aria-labelledby="learned-h">
+      <h2 id="learned-h">Saved answers</h2>
+      <p class="muted">Answers you typed into NEW fields. The same question is filled next time; a reworded one is only suggested until you click Use. Long answers are kept as essays and only suggested.</p>
+      <div class="row">
+        <label class="inline"><input id="learning-on" type="checkbox"> Learn from what I type</label>
+      </div>
+      <div class="row">
+        <input id="learned-search" type="search" placeholder="Search saved answers" aria-label="Search saved answers">
+        <button id="learned-export" type="button" class="secondary">Export</button>
+        <label class="file-btn secondary-file">Import<input id="learned-file" type="file" accept=".json,application/json"></label>
+      </div>
+      <p id="learned-count" class="muted" role="status" aria-live="polite"></p>
+      <ol id="learned-list" class="learned"></ol>
+      <template id="learned-tpl">
+        <li class="learned-row">
+          <div class="lq"></div>
+          <div class="lmeta muted"></div>
+          <textarea class="la" rows="2" spellcheck="false"></textarea>
+          <div class="row">
+            <button type="button" class="small l-save">Save</button>
+            <button type="button" class="small secondary l-delete">Delete</button>
+          </div>
+        </li>
+      </template>
+    </section>
+
     <section>
       <h2>Coming in later milestones</h2>
-      <p class="muted">Learned answers (view, edit, export, import) and resume import.</p>
+      <p class="muted">Resume import and AI drafts.</p>
     </section>
   </main>
   <script type="module" src="options.js"></script>

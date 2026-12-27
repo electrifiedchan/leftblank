@@ -2,7 +2,8 @@
 // Status and the key test come from the service worker, which never returns the key.
 
 import { DEFAULT_MODEL, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, isUsableKey, isValidModel } from '../shared/nim-config.js';
-import { STORAGE_KEY_PROFILE, listUnknown, parseProfileText, summarize } from '../shared/profile.js';
+import { STORAGE_KEY_PROFILE, findBlockedTerm, listUnknown, parseProfileText, summarize } from '../shared/profile.js';
+import { STORAGE_KEY_LEARNED, parseLearnedFile, upsertLearned } from '../shared/learn.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -80,6 +81,105 @@ $('profile-remove').addEventListener('click', async () => {
 });
 
 refreshProfile();
+
+// ---- Saved answers (learned from your typing) ----
+
+const getLearned = async () => (await chrome.storage.local.get(STORAGE_KEY_LEARNED))[STORAGE_KEY_LEARNED] || [];
+const setLearned = (list) => chrome.storage.local.set({ [STORAGE_KEY_LEARNED]: list });
+async function blockedTerms() {
+  const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
+  return (p && p.rules && p.rules.blockedTerms) || [];
+}
+
+async function renderLearned() {
+  const list = await getLearned();
+  const q = $('learned-search').value.trim().toLowerCase();
+  const shown = q ? list.filter((e) => `${e.question} ${e.answer}`.toLowerCase().includes(q)) : list;
+  $('learned-count').textContent = list.length ? `${list.length} saved answer${list.length === 1 ? '' : 's'}${q ? `, ${shown.length} shown` : ''}.` : 'Nothing saved yet. Type an answer into a NEW field on a form and it appears here.';
+  const ol = $('learned-list');
+  ol.replaceChildren();
+  for (const e of shown.slice(0, 300)) {
+    const li = $('learned-tpl').content.firstElementChild.cloneNode(true);
+    li.querySelector('.lq').textContent = e.question;
+    const sites = (e.sites || []).slice(-3).join(', ');
+    li.querySelector('.lmeta').textContent = `${e.kind === 'essay' ? 'Essay (suggested only)' : 'Short answer'} · used ${e.uses || 1}× · ${new Date(e.lastUsed).toLocaleDateString()}${sites ? ` · ${sites}` : ''}`;
+    const ta = li.querySelector('.la');
+    ta.value = e.answer;
+    ta.rows = e.kind === 'essay' ? 6 : 2;
+    ta.setAttribute('aria-label', `Answer for ${e.question}`);
+    li.querySelector('.l-save').addEventListener('click', async () => {
+      const answer = ta.value.trim();
+      if (!answer) return;
+      const hit = findBlockedTerm(answer, await blockedTerms());
+      if (hit) {
+        $('learned-count').textContent = `Not saved: it contains "${hit}", which you blocked.`;
+        return;
+      }
+      const all = await getLearned();
+      const i = all.findIndex((x) => x.id === e.id);
+      if (i >= 0) all[i] = { ...all[i], answer };
+      await setLearned(all);
+      $('learned-count').textContent = 'Saved.';
+    });
+    li.querySelector('.l-delete').addEventListener('click', async () => {
+      await setLearned((await getLearned()).filter((x) => x.id !== e.id));
+      await renderLearned();
+      $('learned-count').textContent = 'Deleted.';
+    });
+    ol.append(li);
+  }
+}
+
+$('learned-search').addEventListener('input', renderLearned);
+
+$('learned-export').addEventListener('click', async () => {
+  const data = { schema: 'apply-copilot/learned@1', exportedAt: new Date().toISOString(), learned: await getLearned() };
+  const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'apply-copilot-saved-answers.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$('learned-file').addEventListener('change', async (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const r = parseLearnedFile(await file.text());
+  if (!r.ok) {
+    $('learned-count').textContent = r.error;
+    return;
+  }
+  const blocked = await blockedTerms();
+  let list = await getLearned();
+  let added = 0;
+  let refused = 0;
+  for (const e of r.entries) {
+    if (findBlockedTerm(e.answer, blocked)) {
+      refused++;
+      continue;
+    }
+    list = upsertLearned(list, { question: e.question, answer: e.answer, fieldKind: 'text', kind: e.kind }).list;
+    added++;
+  }
+  await setLearned(list);
+  await renderLearned();
+  $('learned-count').textContent = `Imported ${added}.${refused ? ` ${refused} refused (blocked terms).` : ''}${r.skipped ? ` ${r.skipped} skipped (empty).` : ''}`;
+});
+
+async function refreshLearningToggle() {
+  const { [STORAGE_KEY_SETTINGS]: s = {} } = await chrome.storage.local.get(STORAGE_KEY_SETTINGS);
+  $('learning-on').checked = s.learning !== false;
+}
+$('learning-on').addEventListener('change', async (e) => {
+  const { [STORAGE_KEY_SETTINGS]: s = {} } = await chrome.storage.local.get(STORAGE_KEY_SETTINGS);
+  await chrome.storage.local.set({ [STORAGE_KEY_SETTINGS]: { ...s, learning: e.target.checked } });
+  $('learned-count').textContent = e.target.checked ? 'Learning is on.' : 'Learning is paused. Nothing you type is saved.';
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && STORAGE_KEY_LEARNED in changes && document.activeElement?.tagName !== 'TEXTAREA') renderLearned();
+});
+
+renderLearned();
+refreshLearningToggle();
 
 // ---- NVIDIA NIM ----
 

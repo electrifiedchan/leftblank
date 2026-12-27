@@ -128,17 +128,17 @@ export function mapProfile(item, ctx) {
   if (has(L, /expected (ctc|salary|compensation|package|pay)|salary expectation|compensation expectation|desired (salary|compensation|pay)|expected annual|ctc expect|expected remuneration/))
     return ctcDecision(item, P, L);
 
-  if (has(L, /years of (relevant )?experience|total experience|experience \(in years\)|work experience \(years\)|how many years/)) return { hint: 'Years of experience: answer it once and it will be remembered.' };
-  if (has(L, /post[- ]?grad|master'?s|\bpg\b|m\.?\s?tech|\bmba\b/)) return { hint: 'Post-graduation is not in your profile.' };
+  if (has(L, /years of (relevant )?experience|total experience|experience \(in years\)|work experience \(years\)|how many years/)) return { hint: 'Years of experience: answer it once and it will be remembered.', learn: true };
+  if (has(L, /post[- ]?grad|master'?s|\bpg\b|m\.?\s?tech|\bmba\b/)) return { hint: 'Post-graduation is not in your profile.', learn: true };
   if (has(L, /(current\s*\/\s*previous|previous|last|most recent) (company|employer|organi[sz]ation)/)) return nz(X.company) ? { value: nz(X.company) } : null;
-  if (has(L, /current (company|employer|organi[sz]ation)|present (company|employer)/)) return { hint: 'Current company: answer it once and it will be remembered.' };
+  if (has(L, /current (company|employer|organi[sz]ation)|present (company|employer)/)) return { hint: 'Current company: answer it once and it will be remembered.', learn: true };
   if (has(L, /legal name|name as per/)) return { hint: nz(me.legalNameNote) || 'Use your name exactly as on your ID.' };
   if (has(L, /relocat|willing to (work|commute)|on-?site|hybrid|in-?office|work from office|\bwfo\b|preferred (location|city)|location preference/)) return null;
 
   // Identity and contact.
   if (has(L, /first name|given name/) || /first_?name|fname|given/.test(attr)) return nz(me.firstName) ? { value: nz(me.firstName) } : null;
   if (has(L, /last name|surname|family name/) || /last_?name|lname|surname|family/.test(attr)) return nz(me.lastName) ? { value: nz(me.lastName) } : null;
-  if (has(L, /middle name/)) return { hint: 'Leave blank if you have no middle name.' };
+  if (has(L, /middle name/)) return { hint: 'Leave blank if you have no middle name.', learn: true };
   if (has(L, /preferred name|nick ?name/)) return nz(me.preferredName || me.firstName) ? { value: nz(me.preferredName || me.firstName) } : null;
   if (has(L, /e-?mail/) || item.type === 'email') return nz(me.email) ? { value: nz(me.email) } : null;
   if (has(L, /country code|dial code|isd/)) {
@@ -182,7 +182,7 @@ export function mapProfile(item, ctx) {
     if (!nz(E.grade)) return null;
     return { value: item.kind === 'number' ? nz(E.grade) : [E.grade, E.gradeScale].filter(Boolean).join(' / ') };
   }
-  if (has(L, /percentage|marks/)) return { hint: nz(E.grade) ? `Your profile has a grade of ${E.grade}${E.gradeScale ? ` / ${E.gradeScale}` : ''}, not a percentage.` : 'Not in your profile.' };
+  if (has(L, /percentage|marks/)) return { hint: nz(E.grade) ? `Your profile has a grade of ${E.grade}${E.gradeScale ? ` / ${E.gradeScale}` : ''}, not a percentage.` : 'Not in your profile.', learn: true };
 
   // Experience (jobs only, never projects).
   if (has(L, /^(job )?title\b|designation|position held|^role\b/) && !has(L, /applying|this (role|position)/)) return nz(X.title) ? { value: nz(X.title) } : null;
@@ -221,7 +221,7 @@ export function planField(item, ctx) {
     else if (mapped && mapped.value) hint = mapped.value;
     else if (mapped && mapped.hint) hint = mapped.hint;
     else if (item.kind === 'file') hint = /resume|cv\b|curriculum/i.test(item.label) ? 'Attach your resume.' : 'Attach the file yourself.';
-    return { state: 'choose', hint, source: saved && saved.match === 'exact' ? 'saved' : mapped && mapped.value ? 'profile' : 'rule' };
+    return { state: 'choose', hint, source: saved && saved.match === 'exact' ? (saved.answer.learned ? 'learned' : 'saved') : mapped && mapped.value ? 'profile' : 'rule' };
   }
 
   // Never overwrite what is already on the page.
@@ -236,7 +236,8 @@ export function planField(item, ctx) {
   const suggestion = saved && (saved.match === 'similar' || saved.answer.kind === 'essay') ? { question: saved.answer.question, answer: saved.answer.answer, kind: saved.answer.kind } : null;
 
   let pick = null;
-  if (saved && saved.match === 'exact') pick = { value: saved.answer.answer, check: saved.answer.verify === true, source: 'saved', reason: saved.answer.verify ? 'Saved answer marked "check".' : '' };
+  if (saved && saved.match === 'exact')
+    pick = { value: saved.answer.answer, check: saved.answer.verify === true, source: saved.answer.learned ? 'learned' : 'saved', reason: saved.answer.verify ? 'Saved answer marked "check".' : '' };
   else if (mapped && mapped.value) pick = { value: mapped.value, check: !!mapped.check, source: 'profile', reason: mapped.reason || '' };
 
   if (pick) {

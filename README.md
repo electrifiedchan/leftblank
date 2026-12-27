@@ -4,7 +4,7 @@ A Chrome extension that fills job application forms from your own profile, leave
 
 It is a developer tool: you load it unpacked from this folder. Your profile, saved answers and NVIDIA key stay in your browser and are never committed.
 
-**Status:** Milestone 1. It scans a page's fields (all frames, including embedded forms) and lists them in the side panel. Profile import works. Filling comes next.
+**Status:** Milestones 1-3. It fills empty text fields from your profile, lists everything else in the side panel, and learns the answers you type. Resume upload and AI drafts come next.
 
 ## Set up
 
@@ -21,9 +21,9 @@ After changing any file, click the reload icon on the extension card and refresh
 
 ## Use
 
-- On Greenhouse, Ashby, Lever, Workable and Keka pages, an **Autofill this page** button appears bottom-right.
-- On other sites, click the toolbar icon. It opens the side panel and scans the tab.
-- Click a field in the side panel to scroll to it on the page.
+- On Greenhouse, Ashby, Lever, Workable and Keka pages, click **Autofill this page** (bottom-right) or press **Alt+Shift+F**. On other sites, click the toolbar icon first: it opens the side panel and lists the questions, then click **Fill this page**.
+- The side panel groups every question: **Needs you** (blank, you answer), **Couldn't fill** (the site rejected it), **To check** (filled, but look), **You choose** (dropdowns, checkboxes, files: never touched, with a hint), **Filled**. **Show** jumps to the field, **Copy** copies the value, **Use** inserts a saved essay. **Undo fill** puts the page back and keeps anything you changed.
+- When you type an answer into a NEW field and move on, a note says **Saved for next time · Undo**. The same question is filled next time on any site. A reworded question is only suggested until you click **Use**. Long answers are saved as essays and only suggested. See, edit, delete, export or pause this under **Options → Saved answers**.
 
 ## Rules it follows
 
