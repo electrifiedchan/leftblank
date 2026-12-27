@@ -8,38 +8,55 @@
 </head>
 <body>
   <header>
-    <h1>Apply Copilot</h1>
-    <p class="mode">Scan only (Milestone 1). Nothing is filled or submitted.</p>
     <div class="page">
-      <div id="page-title" class="page-title">No scan yet</div>
+      <div id="page-title" class="page-title">Apply Copilot</div>
       <div id="page-host" class="page-host"></div>
     </div>
-    <div class="actions">
-      <button id="scan" type="button">Scan this page</button>
-      <a id="options" href="#">Options</a>
+    <div id="stale" class="stale" hidden>
+      <span>Page changed since this list.</span>
+      <button id="rescan" type="button" class="link">Scan again</button>
     </div>
-    <div id="summary" class="summary" role="status" aria-live="polite"></div>
+    <p id="counts" class="counts"></p>
+    <div class="actions">
+      <button id="fill" type="button" class="primary">Fill this page</button>
+      <button id="undo" type="button" class="secondary" disabled>Undo fill</button>
+    </div>
+    <p id="notice" class="notice" hidden></p>
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
   </header>
-  <main id="frames"></main>
-  <template id="frame-tpl">
-    <section class="frame">
-      <h2><span class="frame-name"></span> <span class="frame-host"></span></h2>
-      <ol class="fields"></ol>
+
+  <main id="lists"></main>
+
+  <footer>
+    <span>Never submits. Dropdowns and checkboxes are yours.</span>
+    <a id="options" href="#">Options</a>
+  </footer>
+
+  <template id="section-tpl">
+    <section class="group">
+      <h2><span class="icon" aria-hidden="true"></span><span class="name"></span> <span class="count"></span></h2>
+      <ol class="rows"></ol>
     </section>
   </template>
-  <template id="field-tpl">
-    <li class="field" tabindex="0" title="Click to show this field on the page">
-      <div class="label"></div>
-      <div class="meta">
-        <span class="kind"></span>
-        <span class="req" hidden>Required</span>
-        <span class="has" hidden>Has value</span>
-        <span class="opts"></span>
+
+  <template id="row-tpl">
+    <li class="row">
+      <div class="q"></div>
+      <div class="v"></div>
+      <div class="why"></div>
+      <div class="suggestion" hidden>
+        <div class="s-label"></div>
+        <div class="s-text"></div>
+        <button type="button" class="link s-more" hidden>Show all</button>
       </div>
-      <div class="choices" hidden></div>
-      <div class="ident"></div>
+      <div class="acts">
+        <button type="button" class="small act-show">Show</button>
+        <button type="button" class="small act-copy" hidden>Copy</button>
+        <button type="button" class="small act-use" hidden>Use</button>
+      </div>
     </li>
   </template>
+
   <script type="module" src="sidepanel.js"></script>
 </body>
 </html>

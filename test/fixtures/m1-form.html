@@ -2,7 +2,8 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>Fixture: Lever-style application</title></head>
 <body>
-  <h1>Fixture application form (local test page, not a real job)</h1>
+  <h1>Software Intern</h1>
+  <div class="posting-location">Bengaluru (On-site)</div>
   <form id="app" action="/should-never-be-called" method="post">
     <div class="application-question">
       <div class="application-label">Full name <span>✱</span></div>
@@ -31,7 +32,18 @@
       <label><input type="checkbox" name="lang-kn"> Kannada</label>
     </fieldset>
     <label for="why">Why do you want to join us?</label>
-    <textarea id="why" name="why" maxlength="500"></textarea>
+    <textarea id="why" name="why" maxlength="2000"></textarea>
+    <label for="stipend">Expected monthly stipend</label>
+    <input id="stipend" name="stipend">
+    <label for="ctrl">Preferred name</label>
+    <input id="ctrl" name="ctrl">
+    <label for="parsed">LinkedIn profile</label>
+    <input id="parsed" name="linkedin" value="https://linkedin.com/in/parsed-by-the-site">
+    <label for="clears">GitHub</label>
+    <input id="clears" name="github">
+    <label for="street">Street address</label>
+    <input id="street" name="street">
+    <label><input type="checkbox" name="terms"> I agree to the terms and conditions</label>
     <label for="resume">Resume/CV</label>
     <input id="resume" type="file" name="resume" accept=".pdf" style="display:none">
     <input type="password" name="pw" placeholder="should be skipped">
@@ -45,6 +57,17 @@
     window.__submitted = 0;
     document.getElementById('app').addEventListener('submit', (e) => { e.preventDefault(); window.__submitted++; });
     document.getElementById('submit-btn').addEventListener('click', () => { window.__submitClicks = (window.__submitClicks || 0) + 1; });
+
+    // A "controlled" input like React: it keeps its own state and re-renders from it,
+    // so a value set without a real input event is thrown away.
+    const ctrl = document.getElementById('ctrl');
+    let state = '';
+    ctrl.addEventListener('input', () => { state = ctrl.value; });
+    setInterval(() => { if (ctrl.value !== state) ctrl.value = state; }, 50);
+
+    // A field the site clears shortly after it is set.
+    const clears = document.getElementById('clears');
+    clears.addEventListener('input', () => setTimeout(() => { clears.value = ''; }, 200));
   </script>
 </body>
 </html>

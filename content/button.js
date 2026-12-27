@@ -49,7 +49,7 @@
     </style>
     <div class="wrap">
       <div class="note" role="status" aria-live="polite"></div>
-      <button class="main" type="button" title="Apply Copilot: scan this form (nothing is filled or submitted)"><span class="dot"></span><span class="txt"></span></button>
+      <button class="main" type="button" title="Apply Copilot: fill empty fields from your profile. Never submits."><span class="dot"></span><span class="txt"></span></button>
       <button class="close" type="button" title="Hide for this page" aria-label="Hide Apply Copilot button">×</button>
     </div>`;
   const main = root.querySelector('button.main');
@@ -70,18 +70,19 @@
     ev.preventDefault();
     ev.stopPropagation();
     main.disabled = true;
-    txt.textContent = 'Scanning…';
+    txt.textContent = 'Filling…';
     try {
-      const r = await chrome.runtime.sendMessage({ type: 'scan-page' });
+      const r = await chrome.runtime.sendMessage({ type: 'fill-page' });
       if (!r || !r.ok) {
-        showNote((r && r.error) || 'Scan failed.');
+        showNote((r && r.error) || 'Could not fill this page.');
       } else {
-        const where = r.frames.length > 1 ? ` in ${r.frames.length} frames` : '';
-        const panel = r.panelOpened ? 'See the side panel.' : 'Click the Apply Copilot toolbar icon to see the list.';
-        showNote(`Found ${r.questions} questions (${r.total} controls)${where}. Nothing was filled. ${panel}`);
+        const c = r.plan.counts;
+        const typed = r.plan.items.filter((i) => i.done).length;
+        const panel = r.panelOpened ? '' : ' Click the Apply Copilot toolbar icon to see the list.';
+        showNote(`Filled ${typed}. ${c.needs} need you, ${c.choose} for you to choose. Nothing was submitted.${panel}`);
       }
     } catch (e) {
-      showNote(/context invalidated/i.test(String(e && e.message)) ? 'Apply Copilot was reloaded. Refresh this page.' : 'Scan failed.');
+      showNote(/context invalidated/i.test(String(e && e.message)) ? 'Apply Copilot was reloaded. Refresh this page.' : 'Could not fill this page.');
     } finally {
       main.disabled = false;
       txt.textContent = LABEL;

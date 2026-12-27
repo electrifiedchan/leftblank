@@ -41,6 +41,12 @@
       "128": "icons/icon-128.png"
     }
   },
+  "commands": {
+    "fill-page": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Fill this page (empty text fields only)"
+    }
+  },
   "side_panel": {
     "default_path": "sidepanel/sidepanel.html"
   },

@@ -70,7 +70,8 @@
     }
     let label = clean(uniq.join(' | '));
     if (['radio', 'checkbox'].includes(el.type)) {
-      label = containerLabel(el) || label; // the question, not the option text
+      // The question, not the option text. A lone checkbox ("I agree to …") is its own question.
+      label = containerLabel(el) || label || textOf(el.closest('label'));
     } else if (!label || el.type === 'file') {
       const c = containerLabel(el);
       if (c && !label.includes(c)) label = clean([c, label].filter(Boolean).join(' | '));
@@ -134,6 +135,8 @@
         accept: el.getAttribute('accept') || '',
         required: !!(el.required || el.getAttribute('aria-required') === 'true' || /\*\s*$|\*\s*\|/.test(label)),
         hasValue: kind === 'choice' ? !!el.checked : kind === 'file' ? !!(el.files && el.files.length) : el.tagName === 'SELECT' ? el.selectedIndex > 0 : !!el.value,
+        value: ['text', 'number', 'date', 'textarea'].includes(kind) ? String(el.value || '').slice(0, 4000) : '',
+        placeholder: clean(el.getAttribute('placeholder')).slice(0, 120),
         maxLength: el.maxLength > 0 ? el.maxLength : 0,
         options,
       });
@@ -142,8 +145,20 @@
       url: location.href,
       title: document.title || '',
       isTop: window === window.top,
+      hints: pageHints(),
       fields,
     };
+  }
+
+  // Short text about the job (title, headings, location labels) used only to tell
+  // remote from on-site. It is data, never instructions.
+  function pageHints() {
+    const bits = [document.title];
+    for (const el of document.querySelectorAll('h1, h2, [class*="location" i], [data-qa*="location" i], [class*="workplace" i]')) {
+      bits.push(textOf(el));
+      if (bits.length > 8) break;
+    }
+    return clean(bits.join(' · ')).slice(0, 600);
   }
 
   // Scroll a scanned control into view and flash an outline. Does not focus or change it.

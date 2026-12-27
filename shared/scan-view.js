@@ -22,7 +22,7 @@ export function mergeFrameResults(injectionResults, { tabId, now = Date.now() } 
     if (!res || !Array.isArray(res.fields)) continue;
     const isTop = r.frameId === 0 || res.isTop === true;
     if (!isTop && res.fields.length === 0) continue;
-    frames.push({ frameId: r.frameId, url: String(res.url || ''), title: String(res.title || ''), isTop, fields: res.fields });
+    frames.push({ frameId: r.frameId, url: String(res.url || ''), title: String(res.title || ''), isTop, hints: String(res.hints || ''), fields: res.fields });
   }
   frames.sort((a, b) => (a.isTop === b.isTop ? a.frameId - b.frameId : a.isTop ? -1 : 1));
   const top = frames.find((f) => f.isTop);
