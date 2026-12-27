@@ -10,7 +10,8 @@ Build my Apply Copilot profile as one JSON object. Use ONLY facts you already ha
 Rules:
 - Unknown or not stated = null. Never guess. Null fields stay blank on forms and I answer them once.
 - Copy exact wording where I have locked text (job descriptions, availability sentence, salary text).
-- Keep monthly stipend and annual salary/CTC separate. If I only gave one, leave the other null.
+- Keep monthly stipend and annual salary/CTC separate. If I only gave one, leave the other null. If my stipend differs for remote and on-site work, fill "onsite" and "remote".
+- Dropdowns and checkboxes are always answered by me on the form, so don't worry about matching their option wording.
 - Experience = real jobs and internships only. Projects go in "projects", never in "experience".
 - Put every word or claim I must never write in rules.blockedTerms (for example tools I don't use or numbers I must never enter). No value anywhere else may contain them.
 - Put fields I always enter myself (for example postal address) in rules.neverFill as short phrases.
@@ -28,7 +29,7 @@ Shape (keep every key; dates as YYYY-MM-DD; numbers as text):
   "projects": [ { "name", "summary", "repo", "demo", "keywords": [] } ],
   "availability": { "startDate", "startDateText", "duration", "noticePeriod", "workMode", "willingToRelocate", "preferredLocations": [] },
   "workAuthorization": { "citizenship", "authorizedCountries": [], "needsSponsorship" },
-  "compensation": { "currency", "expectedAnnual": { "text", "numeric", "min", "max", "freeText" }, "expectedMonthly": { "text", "numeric" }, "current" },
+  "compensation": { "currency", "expectedAnnual": { "text", "numeric", "min", "max", "freeText" }, "expectedMonthly": { "text", "numeric", "min", "max", "onsite": { "text", "numeric", "min", "max" }, "remote": { "text", "numeric", "min", "max" } }, "current" },
   "eeo": { "gender", "race", "hispanicLatino", "veteran", "disability" },
   "answers": [ { "question", "answer" } ],
   "rules": { "blockedTerms": [], "neverFill": [], "notes" },

@@ -86,8 +86,13 @@
       "freeText": "6-8 LPA, negotiable"
     },
     "expectedMonthly": {
+      "_help": "Monthly internship stipend, kept apart from annual salary. Range fields get min-max, single fields get the minimum. Optional onsite/remote values are used when the job's work mode is clear; otherwise the field is left for you.",
       "text": null,
-      "numeric": null
+      "numeric": null,
+      "min": null,
+      "max": null,
+      "onsite": { "text": "20,000 - 25,000 INR per month", "numeric": "20000", "min": "20000", "max": "25000" },
+      "remote": { "text": "10,000 - 15,000 INR per month", "numeric": "10000", "min": "10000", "max": "15000" }
     },
     "current": null
   },

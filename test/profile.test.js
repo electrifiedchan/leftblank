@@ -18,9 +18,13 @@ test('the example profile is valid', () => {
 
 test('null fields are listed as unknown (asked on forms, never guessed)', () => {
   const r = validateProfile(base());
-  for (const k of ['personal.dateOfBirth', 'compensation.expectedMonthly', 'compensation.current', 'eeo.gender', 'eeo.disability']) assert.ok(r.unknown.includes(k), k);
+  for (const k of ['personal.dateOfBirth', 'compensation.current', 'eeo.gender', 'eeo.disability']) assert.ok(r.unknown.includes(k), k);
   assert.equal(r.unknown.includes('personal.email'), false);
   assert.equal(r.unknown.includes('compensation.expectedAnnual'), false);
+  assert.equal(r.unknown.includes('compensation.expectedMonthly'), false, 'onsite/remote values count as set');
+  const p = base();
+  p.compensation.expectedMonthly = { text: null, numeric: null };
+  assert.ok(validateProfile(p).unknown.includes('compensation.expectedMonthly'));
 });
 
 test('name and a valid email are required', () => {
