@@ -34,6 +34,15 @@ export function formatDate(iso, hintText) {
   return order.map((k) => parts[k]).join(f[2]);
 }
 
+/** "legalName--lastName", "school_name", "urls[Portfolio]" -> lowercase whole words. */
+export function attrWords(s) {
+  return String(s || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
 const isNumeric = (v) => /^-?\d+(\.\d+)?$/.test(nz(v));
 const firstNumber = (s) => (nz(s).match(/\d+(\.\d+)?/) || [])[0] || '';
 
@@ -90,7 +99,7 @@ export function mapProfile(item, ctx) {
   const W = P.workAuthorization || {};
   const Q = P.eeo || {};
   const L = item.label.toLowerCase();
-  const attr = `${item.name} ${item.id}`.toLowerCase();
+  const attr = attrWords(`${item.name} ${item.id}`);
   const fmtHint = `${item.placeholder || ''} ${item.label}`;
 
   // EEO and personal questions: only from explicit profile values, always "check".
@@ -136,8 +145,10 @@ export function mapProfile(item, ctx) {
   if (has(L, /relocat|willing to (work|commute)|on-?site|hybrid|in-?office|work from office|\bwfo\b|preferred (location|city)|location preference/)) return null;
 
   // Identity and contact.
-  if (has(L, /first name|given name/) || /first_?name|fname|given/.test(attr)) return nz(me.firstName) ? { value: nz(me.firstName) } : null;
-  if (has(L, /last name|surname|family name/) || /last_?name|lname|surname|family/.test(attr)) return nz(me.lastName) ? { value: nz(me.lastName) } : null;
+  // Code names are matched as whole words only: "schoolName" must never look like "lname".
+  const attrSays = (re) => !has(L, /school|universit|college|institut|company|employer|organi[sz]ation|degree|title/) && re.test(attr);
+  if (has(L, /first name|given name/) || attrSays(/\bfirst ?name\b|\bfname\b|\bgiven ?name\b/)) return nz(me.firstName) ? { value: nz(me.firstName) } : null;
+  if (has(L, /last name|surname|family name/) || attrSays(/\blast ?name\b|\blname\b|\bsurname\b|\bfamily ?name\b/)) return nz(me.lastName) ? { value: nz(me.lastName) } : null;
   if (has(L, /middle name/)) return { hint: 'Leave blank if you have no middle name.', learn: true };
   if (has(L, /preferred name|nick ?name/)) return nz(me.preferredName || me.firstName) ? { value: nz(me.preferredName || me.firstName) } : null;
   if (has(L, /e-?mail/) || item.type === 'email') return nz(me.email) ? { value: nz(me.email) } : null;
@@ -151,9 +162,9 @@ export function mapProfile(item, ctx) {
     const national = (item.maxLength && item.maxLength <= 10) || /10[- ]?digit|without (the )?(country )?code/.test(L);
     return { value: national ? digits.slice(-10) : nz(me.phone) };
   }
-  if (has(L, /linked ?in/) || /linkedin/.test(attr)) return nz(links.linkedin) ? { value: nz(links.linkedin) } : null;
-  if (has(L, /git ?hub/) || /github/.test(attr)) return nz(links.github) ? { value: nz(links.github) } : null;
-  if (has(L, /portfolio|personal (website|site)|^website|website\b|blog/) || /urls\[(portfolio|other)\]/.test(attr)) return nz(links.portfolio) ? { value: nz(links.portfolio) } : null;
+  if (has(L, /linked ?in/) || attrSays(/\blinked ?in\b/)) return nz(links.linkedin) ? { value: nz(links.linkedin) } : null;
+  if (has(L, /git ?hub/) || attrSays(/\bgit ?hub\b/)) return nz(links.github) ? { value: nz(links.github) } : null;
+  if (has(L, /portfolio|personal (website|site)|^website|website\b|blog/) || attrSays(/\burls (portfolio|other)\b/)) return nz(links.portfolio) ? { value: nz(links.portfolio) } : null;
   if (has(L, /company name|^company\b|employer|organi[sz]ation name/)) return nz(X.company) ? { value: nz(X.company) } : null;
   if (has(L, /school|university|college|institut/)) return nz(E.school) ? { value: nz(E.school) } : null;
   if (has(L, /full name|^name\b|your name|candidate name|applicant name/) || /^(name|full_?name|_systemfield_name)$/.test(item.name)) return nz(me.fullName) ? { value: nz(me.fullName) } : null;

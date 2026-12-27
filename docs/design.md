@@ -26,6 +26,18 @@ From hands-on reviews and user reports (paraphrased):
 | Overlay panels that break | The list lives in Chrome's own side panel, which opens over any page. On the page itself: one button and coloured outlines, nothing else. |
 | Accounts and servers | No account, no server. Everything stays in your browser. The optional AI call goes straight to NVIDIA with your own key. |
 
+## Planned: learn from corrections
+
+When you change or erase a value the extension filled (from your profile, a saved answer, or later an AI draft), the side panel asks one optional question, never a pop-up on the page:
+
+| Your answer | What happens |
+|---|---|
+| Only this job | Your edit stays; nothing is learned. |
+| Use mine everywhere | Your version replaces the saved answer for this question. Profile facts are not overwritten; you are pointed to Options instead. |
+| It was wrong | That question is never filled automatically again (left as NEW). |
+
+An optional "why?" note is kept. Notes marked "everywhere" become writing rules for AI drafts (for example "too generic, mention the 79 modules and Jira"); job-only notes are not reused. Skipping is always allowed, and several changes are asked about together.
+
 ## Interface
 
 Learned from Bitwarden, Linear, GitHub status checks, the GOV.UK error summary, axe DevTools and Chrome's own side panels (references collected Dec 27, 2026).

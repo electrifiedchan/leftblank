@@ -155,6 +155,18 @@ test('regressions: "preferred" is not "referral"; the merged scan keeps page hin
   assert.equal(buildPlan(s, P).workMode, 'remote');
 });
 
+test('regression: code names are read as whole words ("schoolName" is not "lname")', () => {
+  assert.equal(plan('School or University', { id: 'education-4--schoolName' }).value, 'Example Institute of Technology');
+  assert.equal(plan('School or University *', { name: 'schoolName' }).value, 'Example Institute of Technology');
+  assert.equal(plan('Company', { id: 'workExperience-2--companyName' }).value, 'Example Corp');
+  assert.equal(plan('Degree', { id: 'education-4--degreeName' }).value, 'B.Tech Computer Science');
+  assert.equal(plan('', { id: 'legalNameSection_lastName' }).value, 'Rao');
+  assert.equal(plan('', { id: 'legalNameSection_firstName' }).value, 'Asha');
+  assert.equal(plan('Website', { name: 'urls[Portfolio]' }).value, 'https://example.com');
+  assert.equal(plan('Profile URL', { name: 'urls[LinkedIn]' }).value, 'https://www.linkedin.com/in/example');
+  assert.notEqual(plan('Hobbies', { id: 'selfname' }).value, 'Asha');
+});
+
 test('question normalizing and matching', () => {
   assert.equal(normalizeQuestion('What is your notice period? *'), 'notice period');
   assert.equal(findAnswer('Notice Period (required)', [{ question: 'notice period', answer: 'x' }]).match, 'exact');
