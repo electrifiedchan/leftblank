@@ -50,7 +50,7 @@ export function checkLearnable({ item, value, profile }) {
  * Add or update a learned answer. Same question (normalized) and kind = same entry.
  * Returns { list, entry, previous } where previous is the old entry (or null) for Undo.
  */
-export function upsertLearned(list, { question, answer, fieldKind, host, kind: forcedKind }, now = Date.now()) {
+export function upsertLearned(list, { question, answer, fieldKind, host, kind: forcedKind, verify = false }, now = Date.now()) {
   const kind = forcedKind === 'essay' || forcedKind === 'short' ? forcedKind : kindFor(fieldKind, answer, question);
   const fp = fingerprint(question, kind);
   const items = Array.isArray(list) ? [...list] : [];
@@ -65,6 +65,7 @@ export function upsertLearned(list, { question, answer, fieldKind, host, kind: f
     answer: String(answer).trim(),
     kind,
     source: 'user',
+    verify: verify === true,
     uses: previous ? (previous.uses || 0) + 1 : 1,
     firstSeen: previous ? previous.firstSeen : now,
     lastUsed: now,
@@ -84,7 +85,7 @@ export function revertLearned(list, id, previous) {
 
 /** Learned answers first (your latest typing wins), then answers imported with the profile. */
 export function mergeAnswers(learned, profileAnswers) {
-  const fromYou = (learned || []).map((e) => ({ question: e.question, answer: e.answer, kind: e.kind, verify: false, learned: true, id: e.id }));
+  const fromYou = (learned || []).map((e) => ({ question: e.question, answer: e.answer, kind: e.kind, verify: e.verify === true, learned: true, id: e.id }));
   return [...fromYou, ...(profileAnswers || [])];
 }
 

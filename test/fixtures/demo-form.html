@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Application for Data Science Intern at Acme</title>
+<style>
+  body { margin: 0; background: #f4f5f7; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #1d2433; }
+  .wrap { max-width: 700px; margin: 28px auto; background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 28px 32px; }
+  .co { color: #6b7385; font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { margin: 4px 0 2px; font-size: 24px; }
+  .location { color: #6b7385; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  .full { grid-column: 1 / -1; }
+  label { display: block; font-weight: 600; font-size: 13.5px; margin-bottom: 5px; }
+  input[type=text], input[type=email], input[type=tel], select, textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cfd4dc; border-radius: 8px; font: inherit; background: #fff; }
+  textarea { min-height: 70px; }
+  .chk { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+  button { margin-top: 18px; padding: 10px 18px; border: 0; border-radius: 8px; background: #1d2433; color: #fff; font: inherit; font-weight: 600; }
+  h2 { font-size: 15px; margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid #eceef2; }
+</style>
+</head>
+<body>
+<form class="wrap" id="app" onsubmit="event.preventDefault()">
+  <div class="co">Acme</div>
+  <h1>Data Science Intern</h1>
+  <div class="location">Remote, India</div>
+  <div class="grid">
+    <div><label for="fn">First name *</label><input type="text" id="fn" name="first_name" required></div>
+    <div><label for="ln">Last name *</label><input type="text" id="ln" name="last_name" required></div>
+    <div><label for="em">Email *</label><input type="email" id="em" name="email" required></div>
+    <div><label for="ph">Phone</label><input type="tel" id="ph" name="phone"></div>
+    <div><label for="co">Country *</label><select id="co" name="country" required><option>Select…</option><option>India</option><option>United States</option></select></div>
+    <div><label for="li">LinkedIn profile</label><input type="text" id="li" name="linkedin"></div>
+    <div><label for="sc">School / University</label><input type="text" id="sc" name="schoolName"></div>
+    <div><label for="gp">CGPA</label><input type="text" id="gp" name="cgpa"></div>
+    <div><label for="st">Expected monthly stipend</label><input type="text" id="st" name="stipend"></div>
+    <div><label for="sd">Earliest start date</label><input type="text" id="sd" name="start"></div>
+    <div class="full"><label for="why">Why do you want to join Acme? *</label><textarea id="why" name="why" required></textarea></div>
+    <div><label for="lap">Do you have a laptop of your own?</label><input type="text" id="lap" name="laptop"></div>
+    <div><label for="sp">Do you require visa sponsorship? *</label><select id="sp" name="sponsor" required><option>Select…</option><option>Yes</option><option>No</option></select></div>
+  </div>
+  <h2>Voluntary self-identification</h2>
+  <div class="grid">
+    <div><label for="g">Gender</label><select id="g" name="gender"><option>Select…</option><option>Male</option><option>Female</option><option>Decline</option></select></div>
+    <div><label for="d">Disability status</label><select id="d" name="disability"><option>Select…</option><option>No</option><option>Yes</option></select></div>
+  </div>
+  <label class="chk" style="margin-top:16px"><input type="checkbox" name="terms"> I agree to the privacy policy</label>
+  <button type="submit">Submit application</button>
+</form>
+</body>
+</html>

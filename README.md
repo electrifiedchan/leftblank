@@ -1,68 +1,212 @@
-# Apply Copilot
+<p align="center">
+  <img src="docs/banner.svg" alt="Apply Copilot" width="880">
+</p>
 
-A Chrome extension that fills job application forms from your own profile, leaves anything it doesn't know blank and marks it **NEW**, and remembers what you type so the same question is filled next time. It never clicks Submit. You review and submit yourself.
+<p align="center">
+  <b>A Chrome and Brave extension that fills job application forms from your own profile, leaves what it doesn't know for you, learns from what you type, and never clicks Submit.</b>
+</p>
 
-It is a developer tool: you load it unpacked from this folder. Your profile, saved answers and NVIDIA key stay in your browser and are never committed.
+<p align="center">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-3355ff">
+  <img alt="Works in Chrome and Brave" src="https://img.shields.io/badge/works%20in-Chrome%20%7C%20Brave-1f2937">
+  <img alt="No account" src="https://img.shields.io/badge/account-none-12804a">
+  <img alt="Data stays local" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-12804a">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-64%20unit%20%C2%B7%2092%20browser-12804a">
+  <img alt="MIT" src="https://img.shields.io/badge/license-MIT-6b7385">
+</p>
 
-**Status:** Milestones 1-3. It fills empty text fields from your profile, lists everything else in the side panel, and learns the answers you type. Resume upload and AI drafts come next.
+<p align="center">
+  <img src="docs/images/form-filled.png" alt="A job form after Fill this page: known fields outlined green, unknown ones orange, dropdowns dotted grey" width="520">
+  &nbsp;
+  <img src="docs/images/panel-dark.png" alt="The side panel listing what was filled, what needs you, and what you choose" width="280">
+</p>
 
-## Set up
+---
 
-1. Clone this repo.
-2. Open `chrome://extensions` (Brave: `brave://extensions`), turn on **Developer mode**, click **Load unpacked**, and choose the repo folder. Pin Apply Copilot. Works in Chrome and Brave; in Brave the panel opens in Brave's sidebar.
-3. Build your profile:
-   - The format is in [`docs/profile.example.json`](docs/profile.example.json) (a made-up person).
-   - The quickest way is to paste [`docs/profile-prompt.md`](docs/profile-prompt.md) into an AI chat that already knows your facts. It returns the JSON.
-   - Save it as `profile.json` (any `profile*.json` is gitignored), then open the extension's **Options** and click **Import JSON file**.
-   - Use `null` for anything you don't want filled automatically. Those fields become NEW on forms.
-4. Optional, for AI drafts later: create a free key at [build.nvidia.com/settings](https://build.nvidia.com/settings), paste it under **NVIDIA NIM** in Options, and click **Test NIM key**. Alternatively, copy `config/nim.local.example.json` to `config/nim.local.json`, paste the key there and reload the extension.
+## Why another autofill extension
 
-After changing any file, click the reload icon on the extension card and refresh open job pages.
+Existing tools fail in the same ways. Hands-on reviews and user reports in 2024-2026 show them guessing "How did you hear about us?", ticking consent boxes, reusing a US work-authorization "Yes" for a job in Taiwan, inventing dates, slowing every tab, and never learning from corrections. Apply Copilot is built around the opposite rules. The research behind each one is in [`docs/design.md`](docs/design.md).
 
-## First time?
+| | Most autofill tools | Apply Copilot |
+|---|---|---|
+| Unknown questions | Guess an answer | Leave it blank and list it under **Needs you** |
+| Dropdowns, checkboxes, consent | Pick or tick for you | Never touched. You choose, with a hint from your profile |
+| Values already on the page | Overwrite them | Kept. Shown under **To check** |
+| Your corrections | Forgotten | Asked once: only this job, use mine everywhere, or it was wrong |
+| Skills boxes | Type-click-repeat by hand | **Add skills** types each one and picks exact matches |
+| Account, server, tracking | Required | None. Everything stays in your browser |
+| Unrelated websites | Script runs on every page | Nothing runs there |
+| Submit | Sometimes automated | Never. You review and submit |
 
-On install, Settings opens with a short **Getting started** list. The side panel offers a 1-minute **tour** that highlights each part with sample data (a made-up person, nothing from your page). Skip it if you like; the **?** button in the panel header replays it any time.
+## Features
 
-## Use
+<table>
+<tr>
+<td width="50%" valign="top">
 
-- On Greenhouse, Ashby, Lever, Workable and Keka pages, click **Autofill this page** (bottom-right) or press **Alt+Shift+F**. On other sites, click the toolbar icon first: it opens the side panel and lists the questions, then click **Fill this page**.
-- The side panel groups every question: **Needs you** (blank, you answer), **Couldn't fill** (the site rejected it), **To check** (filled, but look), **You choose** (dropdowns, checkboxes, files: never touched, with a hint), **Filled**. **Show** jumps to the field, **Copy** copies the value, **Use** inserts a saved essay. **Undo fill** puts the page back and keeps anything you changed.
-- When you type an answer into a NEW field and move on, a note says **Saved for next time · Undo**. The same question is filled next time on any site. A reworded question is only suggested until you click **Use**. Long answers are saved as essays and only suggested. See, edit, delete, export or pause this under **Options → Saved answers**.
+<img src="docs/icons/fill.svg" width="28" align="left">&nbsp;**Fills only what it knows**<br>
+Empty text fields from your profile and past answers: name, contact, links, education, experience, CTC, stipend, start date. Monthly stipend and annual CTC never mix, and the stipend follows the job's remote or on-site mode.
 
-## Rules it follows
+</td>
+<td width="50%" valign="top">
 
-- Never clicks Submit, never presses Enter in a field, never moves past a review step.
-- Unknown fields stay blank and are marked NEW. It never guesses, and the AI never fills a fact it doesn't have.
-- Dropdowns, radio buttons and checkboxes are never chosen for you. They are listed in the side panel, with the matching option from your profile shown as a hint, and you pick them yourself.
-- Text fields are filled only when the value comes straight from your profile or an answer you typed before.
-- Values containing any of your `rules.blockedTerms` are never saved or filled.
-- Fields matching `rules.neverFill` (for example postal address) are always left to you.
-- Page text and job descriptions are treated as data, never as instructions.
-- The NVIDIA key is only read by the service worker and only sent to `integrate.api.nvidia.com`. It is never shown after saving, logged or committed.
+<img src="docs/icons/choose.svg" width="28" align="left">&nbsp;**Leaves your choices to you**<br>
+Dropdowns, radios, checkboxes, files, addresses, consent and declarations are never touched. Work authorization is never answered without checking which country is asked about.
 
-## Tests
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-```powershell
-npm test            # unit tests (node --test)
-npm run test:e2e    # loads the extension in a throwaway Chromium profile against local fixtures
+<img src="docs/icons/learn.svg" width="28" align="left">&nbsp;**Learns from your typing**<br>
+Answer a NEW field once and it's filled next time on any site. Reworded questions are only suggested until you click **Use**. Long "Why us?" answers are kept as essays and never typed in by themselves.
+
+</td>
+<td valign="top">
+
+<img src="docs/icons/correct.svg" width="28" align="left">&nbsp;**Learns from corrections**<br>
+Change something it filled and the panel asks why: **Only this job**, **Use mine everywhere**, or **It was wrong** (never filled again). An optional note is kept for AI drafts.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<img src="docs/icons/skills.svg" width="28" align="left">&nbsp;**Adds skills for you**<br>
+Workday-style "Type to Add Skills", type-ahead and tag boxes. Exact matches only ("React" never becomes "React Native"), skips ones already there, reports what the site doesn't list, stops when you click.
+
+</td>
+<td valign="top">
+
+<img src="docs/icons/shield.svg" width="28" align="left">&nbsp;**Your blocked words stay out**<br>
+Words and numbers you must never write (a tool you don't use, a wrong salary) are refused in the profile, in learned answers and on the page.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<img src="docs/icons/undo.svg" width="28" align="left">&nbsp;**Undo, Show, Copy**<br>
+**Undo fill** puts the page back but keeps your own edits. **Show** jumps to any field. **Copy** helps on sites that refuse autofill.
+
+</td>
+<td valign="top">
+
+<img src="docs/icons/lock.svg" width="28" align="left">&nbsp;**Private by design**<br>
+No account, no server. The optional NVIDIA key is only read by the extension's service worker and only sent to NVIDIA.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<img src="docs/icons/tour.svg" width="28" align="left">&nbsp;**Guided tour, skippable**<br>
+A 1-minute spotlight tour on sample data. Offered once, replay with the **?** button.
+
+</td>
+<td valign="top">
+
+<img src="docs/icons/browser.svg" width="28" align="left">&nbsp;**Works where you apply**<br>
+Greenhouse (including forms embedded on company sites), Lever, Ashby, Workable, Keka and Workday get the page button. On any other site, click the toolbar icon.
+
+</td>
+</tr>
+</table>
+
+## See it
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/images/correction.png" alt="You changed this. Why?" width="260"><br><sub>A correction question</sub></td>
+<td align="center" width="33%"><img src="docs/images/skills-panel.png" alt="Skills row after Add skills" width="260"><br><sub>Skills added, missing ones reported</sub></td>
+<td align="center" width="33%"><img src="docs/images/tour.png" alt="Guided tour step" width="200"><br><sub>Guided tour</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Settings page</b></summary>
+<br>
+<img src="docs/images/settings.png" alt="Settings: profile card, saved answers, AI key, privacy" width="620">
+</details>
+
+<details>
+<summary><b>Side panel, light theme</b></summary>
+<br>
+<img src="docs/images/panel-light.png" alt="Side panel in light mode" width="320">
+</details>
+
+All screenshots use a made-up person and local test pages. Regenerate them with `node scripts/screenshots.mjs`.
+
+## Get started
+
+**1. Install (developer mode, about a minute)**
+
+```text
+git clone https://github.com/electrifiedchan/apply-copilot.git
 ```
 
-The e2e test needs Playwright (`npm i -D playwright`, or set `PLAYWRIGHT_DIR` to a folder that has it) and a Chromium build. Branded Chrome no longer loads unpacked extensions from the command line; set `CHROMIUM_PATH` if Chromium isn't in `%LOCALAPPDATA%\ms-playwright`. Brave works too: set `CHROMIUM_PATH` to `brave.exe`. The test contacts no job site. Its only outside request is a "Test NIM key" call with a fake key, which must come back as HTTP 401/403.
+1. Open `chrome://extensions` (Brave: `brave://extensions`) and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the cloned folder.
+3. Pin Apply Copilot from the puzzle-piece menu. Settings opens with a **Getting started** list.
 
-## Layout
+**2. Make your profile with your own AI**
+
+Open [`docs/profile-prompt.md`](docs/profile-prompt.md). It lists what to have ready and has a prompt to paste into ChatGPT, Gemini or Claude. The AI uses what it already knows about you and **asks you about everything it doesn't know** before writing anything, so nothing is guessed. Save its answer as `profile.json` and import it under **Settings → Profile**.
+
+Already answered lots of application questions? [`docs/answers-prompt.md`](docs/answers-prompt.md) collects them into a file you import under **Settings → Saved answers**.
+
+**3. Apply**
+
+Open a job form and click **Autofill this page** (or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>). Review the side panel, answer what's left, then submit yourself.
+
+<img src="docs/icons/ai.svg" width="20" align="left">&nbsp;**Optional: AI.** Create a free key at [build.nvidia.com/settings](https://build.nvidia.com/settings), paste it under **Settings → AI**, and click **Test key**. AI drafts for essay questions are on the roadmap.
+
+## The side panel
+
+| Section | Meaning |
+|---|---|
+| **Needs you** | Text questions it doesn't know. Left blank. Saved essays appear here with **Use** |
+| **Couldn't fill** | The site rejected or cleared a value, or a blocked word is on the page |
+| **To check** | Filled but worth a look: site prefills, answers that change per job, your recent changes |
+| **You choose** | Dropdowns, checkboxes, files, consent, addresses, skills boxes. Never touched |
+| **Filled** | Typed from your profile or saved answers. Folded by default |
+
+## Roadmap
+
+- [x] Field scanner across frames, including embedded Greenhouse forms
+- [x] Fill from profile, never overwrite, undo
+- [x] Learn answers you type, reuse exact matches, suggest reworded ones
+- [x] Skills boxes (Workday, type-ahead, tags)
+- [x] Learn from corrections
+- [x] Guided tour and first-run setup
+- [ ] Resume upload: import your PDFs once, pick one per job, attach it
+- [ ] AI drafts for essay questions (NVIDIA NIM), shown as suggestions
+- [ ] More site adapters: Workday multi-step pages, SmartRecruiters, iCIMS
+
+## Development
+
+```text
+npm test            # 64 unit tests (node --test)
+npm run test:e2e    # 92 browser checks on local fixtures (fill, skills, corrections, tour)
+```
+
+The browser tests load the extension in a throwaway Chromium profile and contact no job site. They need Playwright (`npm i -D playwright`, or set `PLAYWRIGHT_DIR`) and a Chromium build. Branded Chrome no longer loads unpacked extensions from the command line, so set `CHROMIUM_PATH` to Chromium or `brave.exe`.
+
+<details>
+<summary><b>Project layout</b></summary>
 
 | Path | What it is |
 |---|---|
 | `manifest.json` | MV3 manifest |
-| `content/scanner.js` | Field scanner, runs in every frame |
-| `content/button.js` | Floating "Autofill this page" button |
-| `background/service-worker.js` | Scans tabs, keeps the latest scan per tab, routes messages |
-| `background/nim.js` | NVIDIA NIM client (key test now; drafts later) |
-| `sidepanel/` | Field list for the active tab |
-| `options/` | Profile import/export, NVIDIA key and model |
-| `shared/` | Pure modules: `profile.js`, `nim-config.js`, `scan-view.js` |
-| `docs/` | Profile format and the prompt to generate it |
+| `content/` | Runs in job pages: `scanner.js` (reads fields), `filler.js` (types into empty text fields), `learner.js` (captures your typing), `skills.js` (skills boxes), `button.js` |
+| `background/service-worker.js` | Plans, fills, learns, and routes messages. The only code that reads the NVIDIA key |
+| `sidepanel/` | The panel and the guided tour |
+| `options/` | Settings: profile, saved answers, AI key, privacy |
+| `shared/` | Pure modules: `rules.js` (what to fill), `match.js`, `learn.js`, `profile.js`, `plan.js`, `icons.js` |
+| `docs/` | Prompts, example profile, design notes, screenshots |
 | `test/` | Unit tests, `fixtures/`, `e2e/` |
+
+</details>
 
 ## License
 

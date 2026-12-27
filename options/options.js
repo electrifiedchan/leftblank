@@ -237,7 +237,7 @@ $('learned-file').addEventListener('change', async (ev) => {
       refused++;
       continue;
     }
-    list = upsertLearned(list, { question: e.question, answer: e.answer, fieldKind: 'text', kind: e.kind }).list;
+    list = upsertLearned(list, { question: e.question, answer: e.answer, fieldKind: 'text', kind: e.kind, verify: e.verify === true }).list;
     added++;
   }
   await setLearned(list);

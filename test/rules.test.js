@@ -89,9 +89,9 @@ test('expected CTC: text, number, min/max, LPA, and monthly never mixed in', () 
 });
 
 test('monthly stipend uses the work mode, minimum for single numbers, and never the CTC', () => {
-  assert.equal(plan('Expected monthly stipend', {}, { workMode: 'onsite' }).value, '20,000 - 25,000 INR per month');
+  assert.equal(plan('Expected monthly stipend', {}, { workMode: 'onsite' }).value, '20,000 - 25,000');
   assert.equal(plan('Expected monthly stipend', { kind: 'number' }, { workMode: 'onsite' }).value, '20000');
-  assert.equal(plan('Stipend expectation per month', {}, { workMode: 'remote' }).value, '10,000 - 15,000 INR per month');
+  assert.equal(plan('Stipend expectation per month', {}, { workMode: 'remote' }).value, '10,000 - 15,000');
   const unclear = plan('Expected monthly stipend');
   assert.equal(unclear.state, 'needs', 'work mode unclear: left for you');
   assert.match(unclear.hint, /On-site: 20,000 - 25,000.*Remote: 10,000 - 15,000/);
@@ -192,5 +192,5 @@ test('buildPlan groups radios and counts states', () => {
   assert.equal(p.workMode, 'remote');
   assert.equal(p.items.length, 3);
   assert.deepEqual(p.counts, { needs: 0, check: 0, choose: 1, failed: 0, filled: 2 });
-  assert.equal(p.items.find((i) => i.acid === '4').value, '10,000 - 15,000 INR per month');
+  assert.equal(p.items.find((i) => i.acid === '4').value, '10,000 - 15,000');
 });
