@@ -50,9 +50,21 @@ export const ICONS = {
   bolt: line('<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>'),
 };
 
+/** Parse one of our own static SVG strings into a node (no innerHTML). */
+export function svgNode(markup) {
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
+  return document.importNode(doc.documentElement, true);
+}
+
+/** Replace an element's content with one of our SVG strings. */
+export function setSvg(el, markup) {
+  if (markup) el.replaceChildren(svgNode(markup));
+  else el.replaceChildren();
+}
+
 /** Put an icon (and optional text label) into an element. Labels use textContent. */
 export function setIcon(el, name, label) {
-  el.innerHTML = ICONS[name] || '';
+  setSvg(el, ICONS[name]);
   if (label !== undefined) {
     const span = document.createElement('span');
     span.textContent = label;

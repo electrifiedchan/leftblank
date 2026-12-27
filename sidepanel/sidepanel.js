@@ -3,7 +3,7 @@
 // Only static icon strings from shared/icons.js are inserted as HTML.
 
 import { hostOf } from '../shared/scan-view.js';
-import { ICONS, dotMatrix, pixel, setIcon } from '../shared/icons.js';
+import { ICONS, dotMatrix, pixel, setIcon, setSvg } from '../shared/icons.js';
 import { isTouring, startTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
@@ -81,7 +81,7 @@ function setNotice(text, isError = false) {
 function setPill(kind, icon, text) {
   const p = $('status-pill');
   p.className = `pill ${kind}`;
-  p.innerHTML = pixel(icon, 11);
+  setSvg(p, pixel(icon, 11));
   p.append(el('span', '', text));
 }
 
@@ -92,7 +92,7 @@ function drawMatrix(counts) {
     { state: 'failed', n: c.failed || 0 }, { state: 'choose', n: c.choose || 0 },
   ];
   const showParts = current && current.ok && current.filledAt ? parts : [];
-  $('matrix').innerHTML = dotMatrix(showParts, { cols: 64, rows: 5, head });
+  setSvg($('matrix'), dotMatrix(showParts, { cols: 64, rows: 5, head }));
 }
 
 function startHead() {
@@ -155,7 +155,7 @@ function renderRun(rec) {
       if (!counts[state] && state !== 'needs' && state !== 'filled') continue;
       const b = el('button');
       b.type = 'button';
-      b.innerHTML = pixel(state, 11);
+      setSvg(b, pixel(state, 11));
       b.style.color = `var(--${state})`;
       const n = el('b', '', String(counts[state] || 0));
       const w = el('span', '', ` ${word}`);
@@ -201,11 +201,11 @@ function render(rec) {
     box.className = 'group';
     box.dataset.state = sec.state;
     const h = el('h2', 'group-head');
-    h.innerHTML = pixel(sec.state, 12);
+    setSvg(h, pixel(sec.state, 12));
     h.append(el('span', 'name', sec.name), el('span', 'count', String(items.length)));
     if (sec.folded) {
       const chev = el('span', 'chev');
-      chev.innerHTML = ICONS.chevron;
+      setSvg(chev, ICONS.chevron);
       h.append(chev);
       const s = document.createElement('summary');
       s.append(h);
@@ -222,7 +222,7 @@ function emptyState(title, text) {
   const d = el('div', 'empty');
   const tiles = el('div', 'tiles');
   for (const t of ['G', '', 'W']) tiles.append(el('span', 'tile', t)); // Greenhouse · us · Workday
-  tiles.children[1].innerHTML = ICONS.bolt;
+  setSvg(tiles.children[1], ICONS.bolt);
   d.append(tiles, el('b', '', title), el('span', '', text));
   return d;
 }
@@ -230,7 +230,7 @@ function emptyState(title, text) {
 function renderRow(it) {
   const li = $('row-tpl').content.firstElementChild.cloneNode(true);
   li.dataset.state = it.state;
-  li.querySelector('.state').innerHTML = pixel(it.state, 12);
+  setSvg(li.querySelector('.state'), pixel(it.state, 12));
   const label = (it.label || '(no label found)').replace(/\s*\*\s*$/, '');
   const q = li.querySelector('.q');
   q.textContent = label;
@@ -252,23 +252,23 @@ function renderRow(it) {
 
   const copyText = it.value || (it.state === 'choose' && it.source !== 'rule' && !it.skills ? it.hint : '') || '';
   const copy = li.querySelector('.act-copy');
-  copy.innerHTML = ICONS.copy;
+  setSvg(copy, ICONS.copy);
   copy.setAttribute('aria-label', `Copy value for ${label}`);
   if (copyText) {
     copy.hidden = false;
     copy.addEventListener('click', async () => {
       await navigator.clipboard.writeText(copyText).catch(() => {});
-      copy.innerHTML = ICONS.copied;
+      setSvg(copy, ICONS.copied);
       copy.classList.add('ok');
       announce('Copied.');
       setTimeout(() => {
-        copy.innerHTML = ICONS.copy;
+        setSvg(copy, ICONS.copy);
         copy.classList.remove('ok');
       }, 1200);
     });
   }
   const show = li.querySelector('.act-show');
-  show.innerHTML = ICONS.locate;
+  setSvg(show, ICONS.locate);
   show.setAttribute('aria-label', `Show "${label}" on the page`);
   show.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'locate-field', tabId, frameId: it.frameId, acid: it.acid }).catch(() => {}));
 
@@ -311,7 +311,7 @@ function renderSkills(li, it, label) {
   const stop = li.querySelector('.act-stop');
   const p = it.progress;
   if (p && p.running) {
-    li.querySelector('.mini-matrix').innerHTML = dotMatrix([{ state: 'filled', n: p.done }], { cols: 48, rows: 3, total: p.total, head: Math.round((p.done / Math.max(1, p.total)) * 48) });
+    setSvg(li.querySelector('.mini-matrix'), dotMatrix([{ state: 'filled', n: p.done }], { cols: 48, rows: 3, total: p.total, head: Math.round((p.done / Math.max(1, p.total)) * 48) }));
     li.querySelector('.skills-line').textContent = `adding ${Math.min(p.done + 1, p.total)}/${p.total}  ${p.current}`;
     go.hidden = true;
     stop.hidden = false;
@@ -319,7 +319,7 @@ function renderSkills(li, it, label) {
     return;
   }
   const r = it.skillsResult;
-  if (r) li.querySelector('.mini-matrix').innerHTML = dotMatrix([{ state: 'filled', n: r.added.length + r.already.length }, { state: 'needs', n: r.missing.length + r.failed.length }], { cols: 48, rows: 3 });
+  if (r) setSvg(li.querySelector('.mini-matrix'), dotMatrix([{ state: 'filled', n: r.added.length + r.already.length }, { state: 'needs', n: r.missing.length + r.failed.length }], { cols: 48, rows: 3 }));
   go.hidden = false;
   setIcon(go, 'insert', r ? 'Add again' : `Add ${it.skillCount || ''} skills`.replace('  ', ' '));
   go.setAttribute('aria-label', `Add your skills to "${label}"`);

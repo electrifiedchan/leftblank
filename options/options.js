@@ -4,7 +4,7 @@
 import { DEFAULT_MODEL, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, isUsableKey, isValidModel } from '../shared/nim-config.js';
 import { STORAGE_KEY_PROFILE, findBlockedTerm, listUnknown, parseProfileText, summarize } from '../shared/profile.js';
 import { STORAGE_KEY_FEEDBACK, STORAGE_KEY_LEARNED, parseLearnedFile, skipQuestions, upsertLearned } from '../shared/learn.js';
-import { ICONS, setIcon } from '../shared/icons.js';
+import { ICONS, setIcon, setSvg } from '../shared/icons.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -119,6 +119,19 @@ $('profile-remove').addEventListener('click', async () => {
 
 refreshProfile();
 
+// ---- Site access (Firefox does not grant host permissions to folder-loaded add-ons) ----
+const ORIGINS = chrome.runtime.getManifest().host_permissions || [];
+async function refreshAccess() {
+  if (!chrome.permissions || !ORIGINS.length) return;
+  const ok = await chrome.permissions.contains({ origins: ORIGINS }).catch(() => true);
+  $('access').hidden = ok;
+}
+$('access-grant').addEventListener('click', async () => {
+  const ok = await chrome.permissions.request({ origins: ORIGINS }).catch(() => false);
+  $('access').hidden = !!ok;
+});
+refreshAccess();
+
 // ---- Saved answers ----
 
 const getLearned = async () => (await chrome.storage.local.get(STORAGE_KEY_LEARNED))[STORAGE_KEY_LEARNED] || [];
@@ -147,8 +160,8 @@ async function renderLearned() {
     meta.append(`used ${e.uses || 1}× · ${new Date(e.lastUsed).toLocaleDateString()}${sites ? ` · ${sites}` : ''}`);
     const edit = li.querySelector('.l-edit');
     const del = li.querySelector('.l-delete');
-    edit.innerHTML = ICONS.edit;
-    del.innerHTML = ICONS.trash;
+    setSvg(edit, ICONS.edit);
+    setSvg(del, ICONS.trash);
     edit.setAttribute('aria-label', `Edit answer for ${e.question}`);
     del.setAttribute('aria-label', `Delete answer for ${e.question}`);
     const box = li.querySelector('.ledit');

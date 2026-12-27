@@ -19,3 +19,6 @@ profile*.json
 !docs/profile.example.json
 answers*.json
 gemini-code-*.json
+
+# Built by setup.bat
+dist/

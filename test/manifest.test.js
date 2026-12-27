@@ -16,6 +16,18 @@ test('MV3 with only the permissions from HANDOFF section 4', () => {
   assert.equal(M.host_permissions.some((h) => h.includes('docs.google.com')), false, 'no tracker access');
 });
 
+test('Firefox manifest matches the Chrome one except for browser-specific parts', () => {
+  const F = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.firefox.json'), 'utf8'));
+  for (const k of ['manifest_version', 'name', 'version', 'description', 'host_permissions', 'optional_host_permissions', 'content_scripts', 'action', 'commands', 'options_ui', 'icons'])
+    assert.deepEqual(F[k], M[k], k);
+  assert.deepEqual([...F.permissions].sort(), M.permissions.filter((p) => p !== 'sidePanel').sort());
+  assert.deepEqual(F.background, { scripts: [M.background.service_worker], type: 'module' });
+  assert.equal(F.sidebar_action.default_panel, M.side_panel.default_path);
+  assert.match(F.browser_specific_settings.gecko.id, /^[\w.-]+@[\w.-]+$/);
+  assert.deepEqual(F.browser_specific_settings.gecko.data_collection_permissions, { required: ['none'] });
+  assert.equal('side_panel' in F || 'minimum_chrome_version' in F, false);
+});
+
 test('config/ (NIM key file) is never web-accessible', () => {
   const war = JSON.stringify(M.web_accessible_resources || []);
   assert.equal(/config|\*/.test(war), false);

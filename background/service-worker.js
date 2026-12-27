@@ -18,24 +18,35 @@ const CONTENT_FILES = ['content/scanner.js', 'content/filler.js', 'content/learn
 const TEXT_KINDS = new Set(['text', 'number', 'date', 'textarea']);
 
 // Profile and NIM key live in storage.local. Keep that area away from content scripts.
-chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })?.catch(() => {});
+
+// Chrome/Brave/Edge use the side panel; Firefox uses its sidebar. Must be called while
+// handling a click (both browsers require a user gesture). Resolves true if it opened.
+function openPanel(windowId) {
+  try {
+    if (chrome.sidePanel && chrome.sidePanel.open) return chrome.sidePanel.open({ windowId }).then(() => true, () => false);
+    const sb = (globalThis.browser && globalThis.browser.sidebarAction) || chrome.sidebarAction;
+    if (sb && sb.open) return Promise.resolve(sb.open()).then(() => true, () => false);
+  } catch {}
+  return Promise.resolve(false);
+}
 
 chrome.runtime.onInstalled.addListener((details) => {
-  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+  chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
   // First install: open Settings, which shows "Getting started" until a profile is imported.
   if (details && details.reason === 'install') chrome.runtime.openOptionsPage().catch(() => {});
 });
 
 // Toolbar icon: open the panel (needs the click's gesture, so it goes first) and preview.
 chrome.action.onClicked.addListener((tab) => {
-  chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  openPanel(tab.windowId);
   planTab(tab.id).catch(() => {});
 });
 
 // Keyboard shortcut: open the panel and fill.
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command !== 'fill-page' || !tab) return;
-  chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  openPanel(tab.windowId);
   fillTab(tab.id).catch(() => {});
 });
 
@@ -54,7 +65,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function friendlyError(e) {
   const m = String((e && e.message) || e || '');
   if (/cannot access|missing host permission|cannot be scripted|extensions gallery|chrome:\/\//i.test(m)) {
-    return 'No access to this page. Click the Apply Copilot toolbar icon while on the page to allow it.';
+    return 'No access to this page. Click the Apply Copilot toolbar icon while on the page to allow it (Firefox: Settings > Allow access).';
   }
   if (/no tab with id/i.test(m)) return 'That tab is closed.';
   return m || 'Something went wrong.';
@@ -444,7 +455,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   let panelOpened = null;
   if (msg.type === 'fill-page') {
     // Called synchronously so the button click still counts as a user gesture.
-    panelOpened = chrome.sidePanel.open({ windowId: sender.tab.windowId }).then(() => true, () => false);
+    panelOpened = openPanel(sender.tab.windowId);
   }
   Promise.resolve()
     .then(() => h.run(msg, sender))

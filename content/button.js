@@ -8,7 +8,8 @@
   // Top frame only, plus Greenhouse forms embedded on a company site (where the top
   // page has no Apply Copilot button of its own).
   const ATS_HOST = /(^|\.)greenhouse\.io$|^jobs\.ashbyhq\.com$|^jobs\.lever\.co$|^apply\.workable\.com$|(^|\.)keka\.com$|(^|\.)myworkday(jobs|site)\.com$/;
-  const ancestors = location.ancestorOrigins ? [...location.ancestorOrigins] : [];
+  // Chrome has ancestorOrigins; Firefox doesn't, so fall back to the embedding page (referrer).
+  const ancestors = location.ancestorOrigins ? [...location.ancestorOrigins] : document.referrer ? [document.referrer] : [];
   const topHost = (() => {
     try {
       return new URL(ancestors[ancestors.length - 1]).hostname;

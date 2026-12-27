@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <b>A Chrome and Brave extension that fills job application forms from your own profile, leaves what it doesn't know for you, learns from what you type, and never clicks Submit.</b>
+  <b>A Chrome, Brave, Edge and Firefox extension that fills job application forms from your own profile, leaves what it doesn't know for you, learns from what you type, and never clicks Submit.</b>
 </p>
 
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-3355ff">
-  <img alt="Works in Chrome and Brave" src="https://img.shields.io/badge/works%20in-Chrome%20%7C%20Brave-1f2937">
+  <img alt="Works in Chrome and Brave" src="https://img.shields.io/badge/works%20in-Chrome%20%7C%20Brave%20%7C%20Edge%20%7C%20Firefox-1f2937">
   <img alt="No account" src="https://img.shields.io/badge/account-none-12804a">
   <img alt="Data stays local" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-12804a">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-64%20unit%20%C2%B7%2092%20browser-12804a">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-65%20unit%20%C2%B7%2092%20browser-12804a">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-6b7385">
 </p>
 
@@ -139,15 +139,30 @@ All screenshots use a made-up person and local test pages. Regenerate them with 
 
 ## Get started
 
-**1. Install (developer mode, about a minute)**
+**1. Install: clone, then double-click `setup.bat`**
 
 ```text
 git clone https://github.com/electrifiedchan/apply-copilot.git
+cd apply-copilot
+setup.bat
 ```
 
-1. Open `chrome://extensions` (Brave: `brave://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and choose the cloned folder.
-3. Pin Apply Copilot from the puzzle-piece menu. Settings opens with a **Getting started** list.
+`setup.bat` (Windows, nothing to install) builds the extension for your browser, asks which one you use, opens its extensions page, copies the folder path to your clipboard, and shows exactly what to click. It then copies the AI profile prompt to your clipboard and walks you through importing your profile.
+
+<p align="center"><img src="docs/images/setup.png" alt="setup.bat: coloured steps with DONE, DO THIS, COPIED and WARNING tags" width="640"></p>
+
+| Browser | What setup does | Notes |
+|---|---|---|
+| Chrome, Brave, Edge | Opens the extensions page; you click **Load unpacked** and paste the folder | Stays installed |
+| Firefox 140+ | Opens `about:debugging`; you click **Load Temporary Add-on** and paste the file path | Firefox removes folder-loaded add-ons when it closes. Sign the built zip for free on [addons.mozilla.org](https://addons.mozilla.org/developers/) for a permanent install |
+
+<details>
+<summary>Manual install (macOS, Linux, or without setup.bat)</summary>
+
+- **Chrome, Brave, Edge:** `chrome://extensions` → Developer mode → **Load unpacked** → pick the repo folder.
+- **Firefox:** copy `manifest.firefox.json` over `manifest.json` in a copy of the folder, then `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → pick that `manifest.json`. Grant site access when Settings asks.
+
+</details>
 
 **2. Make your profile with your own AI**
 
@@ -186,7 +201,7 @@ Open a job form and click **Autofill this page** (or press <kbd>Alt</kbd>+<kbd>S
 ## Development
 
 ```text
-npm test            # 64 unit tests (node --test)
+npm test            # 65 unit tests (node --test)
 npm run test:e2e    # 92 browser checks on local fixtures (fill, skills, corrections, tour)
 ```
 
