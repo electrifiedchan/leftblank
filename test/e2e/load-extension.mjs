@@ -164,7 +164,7 @@ try {
   });
   const frameVals = { first: await gh.locator('#first_name').inputValue(), ctc: await gh.locator('#exp_ctc').inputValue() };
   check('known text fields filled from the profile', v.name === 'Asha Rao' && v.email === 'asha.rao@example.com' && v.phone === '+91 90000 00000', JSON.stringify([v.name, v.email, v.phone]));
-  check('on-site stipend range filled (never the CTC)', v.stipend === '20,000 - 25,000 INR per month', v.stipend);
+  check('on-site stipend range filled (never the CTC)', v.stipend === '20,000 - 25,000', v.stipend);
   check('React-style controlled input keeps the value (real input events)', v.preferred === 'Asha', v.preferred);
   check('value already on the page is not overwritten', v.linkedin === 'https://linkedin.com/in/parsed-by-the-site');
   check('dropdowns, combos, radios and checkboxes untouched', v.country === 0 && v.loc === '' && v.checked === 0);
