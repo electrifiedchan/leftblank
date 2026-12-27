@@ -10,7 +10,7 @@ const exists = (p) => fs.existsSync(path.join(ROOT, p));
 
 test('MV3 with only the permissions from HANDOFF section 4', () => {
   assert.equal(M.manifest_version, 3);
-  assert.deepEqual([...M.permissions].sort(), ['activeTab', 'scripting', 'sidePanel', 'storage']);
+  assert.deepEqual([...M.permissions].sort(), ['activeTab', 'scripting', 'sidePanel', 'storage', 'unlimitedStorage']);
   assert.equal(M.host_permissions.includes('<all_urls>'), false);
   for (const h of ['https://integrate.api.nvidia.com/*', 'https://jobs.lever.co/*']) assert.ok(M.host_permissions.includes(h), h);
   assert.equal(M.host_permissions.some((h) => h.includes('docs.google.com')), false, 'no tracker access');

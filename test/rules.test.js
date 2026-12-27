@@ -41,7 +41,7 @@ test('dropdowns, radios, checkboxes, files and search boxes are never filled, on
   }
   assert.equal(plan('Country', { kind: 'select' }).hint, 'India');
   assert.equal(plan('Disability status', { kind: 'select' }).hint, 'NA');
-  assert.match(plan('Resume/CV', { kind: 'file' }).hint, /Attach your resume/);
+  assert.match(plan('Resume/CV', { kind: 'file' }).hint, /Add your resumes in Settings/);
 });
 
 test('consent, declarations, addresses and sensitive IDs are always left to you', () => {

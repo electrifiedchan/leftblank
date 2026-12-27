@@ -145,6 +145,13 @@ ol.rows { list-style: none; margin: 0; padding: 4px 0; background: var(--surface
 .c-msg { margin-top: 6px; font-size: .86rem; color: var(--failed); }
 .c-msg:empty { display: none; }
 
+/* Resume attach */
+.resume-run { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.r-pick { flex: 1 1 160px; min-width: 0; min-height: 28px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: .92rem; }
+.r-msg { flex-basis: 100%; font-size: .86rem; color: var(--muted); }
+.r-msg.bad { color: var(--failed); }
+.r-msg:empty { display: none; }
+
 /* Skills box run */
 .skills-run { margin-top: 8px; }
 .mini-matrix .matrix { height: 12px; }

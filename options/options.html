@@ -16,7 +16,7 @@
       </div>
     </header>
     <nav class="jump" aria-label="Sections">
-      <a href="#profile">Profile</a><a href="#answers">Saved answers</a><a href="#ai">AI</a><a href="#privacy">Privacy</a>
+      <a href="#profile">Profile</a><a href="#resumes">Resumes</a><a href="#answers">Saved answers</a><a href="#ai">AI</a><a href="#privacy">Privacy</a>
     </nav>
 
     <section class="panel start" id="access" aria-labelledby="access-h" hidden>
@@ -69,6 +69,27 @@
         <div class="bar"><button type="submit" class="btn primary">Import</button></div>
       </form>
       <p class="hint">Build the file with <code>docs/profile-prompt.md</code>. Empty fields are never guessed: they are asked on forms and learned once you answer.</p>
+    </section>
+
+    <section class="panel" id="resumes" aria-labelledby="resumes-h">
+      <h2 class="label" id="resumes-h">Resumes</h2>
+      <p class="hint">Optional. On a form, the side panel suggests one of these for the job and attaches it when you click Attach. You can always upload one yourself instead. "Use for" lists words in a job title that pick that resume.</p>
+      <ol id="resume-list" class="learned"></ol>
+      <p id="resume-count" class="meta count-line" role="status" aria-live="polite"></p>
+      <div class="bar">
+        <label class="btn primary file-btn"><span>Add resumes</span><input id="resume-file" type="file" multiple accept=".pdf,.doc,.docx,application/pdf"></label>
+      </div>
+      <template id="resume-tpl">
+        <li class="learned-row resume-row">
+          <div class="lhead">
+            <div class="lq"></div>
+            <label class="def"><input type="radio" name="resume-default"> Default</label>
+            <div class="row-tools"><button type="button" class="icon-btn r-del" title="Remove"></button></div>
+          </div>
+          <div class="lmeta meta"></div>
+          <div class="bar"><input type="text" class="r-kw" spellcheck="false" placeholder="Use for: e.g. data, analytics"><button type="button" class="btn small ghost r-save">Save</button></div>
+        </li>
+      </template>
     </section>
 
     <section class="panel" id="answers" aria-labelledby="learned-h">

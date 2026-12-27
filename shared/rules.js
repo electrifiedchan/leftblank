@@ -12,6 +12,7 @@
 // dropdowns/radios/checkboxes/files, never fill a value containing a blocked term.
 
 import { findAnswer, normalizeQuestion } from './match.js';
+import { isResumeField, pickResume } from './resumes.js';
 import { findBlockedTerm } from './profile.js';
 
 const TEXT_KINDS = new Set(['text', 'number', 'date', 'textarea']);
@@ -224,6 +225,20 @@ export function planField(item, ctx) {
 
   // Skills boxes (type, search, pick a tag): never typed into as text. The side panel offers
   // "Add skills", which picks exact matches from the site's own list.
+  // Resume boxes: suggest one of your resumes for this job; you click Attach (or upload yourself).
+  if (isResumeField(item)) {
+    if (item.hasValue) return { state: 'filled', source: 'page', reason: 'A file is already attached.', resume: { attached: true, options: (ctx.resumes || []).map((r) => r.file) } };
+    const pick = pickResume(ctx.resumes || [], ctx.job || {});
+    if (!pick) return { state: 'choose', source: 'rule', hint: 'Add your resumes in Settings (or run setup.bat) to attach one here, or upload it yourself.' };
+    return {
+      state: 'choose',
+      source: 'resume',
+      hint: `Suggested: ${pick.resume.file}`,
+      reason: pick.reason,
+      resume: { suggested: pick.resume.file, options: ctx.resumes.map((r) => r.file) },
+    };
+  }
+
   if (isSkillsField(item)) {
     const bad = findBlockedTerm(item.value, blocked);
     if (bad) return { state: 'failed', value: nz(item.value), reason: `The page already has "${bad}", which you blocked. Fix it before you submit.`, source: 'page' };

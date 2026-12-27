@@ -86,10 +86,56 @@ function Ask([string]$prompt) {
   if ($Demo) { $a = $script:DemoAnswers[0]; $script:DemoAnswers = @($script:DemoAnswers | Select-Object -Skip 1); Write-Host " $a" -ForegroundColor Cyan; return $a }
   return Read-Host ' '
 }
-$script:DemoAnswers = @('2', '', 'n')
+$script:DemoAnswers = @('n', '2', '', 'n')
 if ($Demo) { function Start-Process { } ; function Set-Clipboard { } ; function Clear-Host { } }
 
+# ---------- Resumes (optional) ----------
+# Chosen files are remembered in config\resumes.local.json (gitignored, stays on this PC).
+$ResumeList = Join-Path $Root 'config\resumes.local.json'
+function Load-ResumePaths {
+  if (-not (Test-Path $ResumeList)) { return @() }
+  try { return @((Get-Content $ResumeList -Raw -Encoding UTF8 | ConvertFrom-Json).files | Where-Object { $_ -and (Test-Path $_) }) } catch { return @() }
+}
+function Save-ResumePaths($paths) {
+  $json = ConvertTo-Json @{ files = @($paths) } -Depth 3
+  [IO.File]::WriteAllText($ResumeList, $json, (New-Object Text.UTF8Encoding $false))
+}
+function Test-Resume($path) {
+  $ext = [IO.Path]::GetExtension($path).ToLower()
+  if ($ext -notin '.pdf', '.doc', '.docx') { return 'not a PDF, DOC or DOCX' }
+  $len = (Get-Item $path).Length
+  if ($len -gt 5MB) { return 'over 5 MB' }
+  if ($ext -eq '.pdf') {
+    $fs = [IO.File]::OpenRead($path); $b = New-Object byte[] 4; [void]$fs.Read($b, 0, 4); $fs.Close()
+    if ([Text.Encoding]::ASCII.GetString($b) -ne '%PDF') { return 'not a real PDF' }
+  }
+  return ''
+}
+function Pick-Resumes($startDir) {
+  Add-Type -AssemblyName System.Windows.Forms
+  $d = New-Object System.Windows.Forms.OpenFileDialog
+  $d.Title = 'Select ALL your resumes (hold Ctrl to pick several)'
+  $d.Filter = 'Resumes (*.pdf;*.doc;*.docx)|*.pdf;*.doc;*.docx'
+  $d.Multiselect = $true
+  if ($startDir -and (Test-Path $startDir)) { $d.InitialDirectory = $startDir }
+  if ($d.ShowDialog() -eq 'OK') { return @($d.FileNames) }
+  return @()
+}
+
 # ---------- Build ----------
+function Add-Resumes($out, $paths) {
+  if (-not $paths.Count) { return }
+  $dir = Join-Path $out 'resumes'
+  New-Item -ItemType Directory -Path $dir | Out-Null
+  $index = @()
+  foreach ($p in $paths) {
+    $name = [IO.Path]::GetFileName($p)
+    Copy-Item $p (Join-Path $dir $name)
+    $index += @{ file = $name; size = (Get-Item $p).Length; addedAt = [long]([DateTimeOffset]::Now.ToUnixTimeMilliseconds()) }
+  }
+  [IO.File]::WriteAllText((Join-Path $dir 'index.json'), (ConvertTo-Json @($index) -Depth 3), (New-Object Text.UTF8Encoding $false))
+}
+
 function Build-Target($name, $manifest) {
   $out = Join-Path $Dist $name
   if (Test-Path $out) { Remove-Item $out -Recurse -Force }
@@ -103,36 +149,71 @@ function Build-Target($name, $manifest) {
   return $out
 }
 
-try {
-  $chromeDir = Build-Target 'chrome' 'manifest.json'
-  $firefoxDir = Build-Target 'firefox' 'manifest.firefox.json'
+function Build-All($resumePaths) {
+  $script:chromeDir = Build-Target 'chrome' 'manifest.json'
+  $script:firefoxDir = Build-Target 'firefox' 'manifest.firefox.json'
+  Add-Resumes $script:chromeDir $resumePaths
+  Add-Resumes $script:firefoxDir $resumePaths
+  $firefoxDir = $script:firefoxDir
   # Zip for addons.mozilla.org. Built by hand: PS 5.1 Compress-Archive writes backslash paths, which Firefox rejects.
   $zip = Join-Path $Dist 'apply-copilot-firefox.zip'
   if (Test-Path $zip) { Remove-Item $zip -Force }
   Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
   $za = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
   try {
-    Get-ChildItem $firefoxDir -Recurse -File | Where-Object { $_.Name -ne 'nim.local.json' } | ForEach-Object {
+    # Never put your key file or your resumes into the zip meant for addons.mozilla.org.
+    Get-ChildItem $firefoxDir -Recurse -File | Where-Object { $_.Name -ne 'nim.local.json' -and $_.FullName -notlike (Join-Path $firefoxDir 'resumes\*') } | ForEach-Object {
       $rel = $_.FullName.Substring($firefoxDir.Length + 1).Replace('\', '/')
       [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $rel) | Out-Null
     }
   } finally { $za.Dispose() }
-} catch {
-  if ($Build) { throw }
-  Header; Tag fail "Could not build the extension: $($_.Exception.Message)"; exit 1
 }
-if ($Build) { Line "Built $chromeDir and $firefoxDir"; exit 0 }
+
+if ($Build) {
+  Build-All (Load-ResumePaths)
+  Line "Built $chromeDir and $firefoxDir ($(@(Load-ResumePaths).Count) resumes)"
+  exit 0
+}
 
 Clear-Host
 Header
 
-# ---------- STEP 1: built ----------
-Stage 1 4 'Build'
+# ---------- STEP 1: resumes (optional) ----------
+Stage 1 5 'Your resumes (optional)'
+Line '  Add every resume you use (AI/ML, data, voice ...). On each form the side panel' Gray
+Line '  suggests one, says why, and attaches it only when you click Attach.' Gray
+Line ''
+$paths = @(Load-ResumePaths)
+if ($paths.Count) {
+  Tag done "Using $($paths.Count) resume$(if ($paths.Count -ne 1) { 's' }) from last time:"
+  foreach ($p in $paths) { Bullet ([IO.Path]::GetFileName($p)) }
+  $a = Ask 'Keep these? Enter = yes, c = choose again, n = none'
+} else {
+  $a = Ask 'Add your resumes now? Enter = yes, n = skip (you can add them in Settings later)'
+}
+if ($a -match '^[cC]' -or (-not $paths.Count -and $a -notmatch '^[nN]')) {
+  Tag todo 'A file picker is open. Select ALL your resumes (hold Ctrl to pick several).'
+  $start = if ($paths.Count) { Split-Path $paths[0] } else { [Environment]::GetFolderPath('MyDocuments') }
+  $picked = if ($Demo) { @() } else { @(Pick-Resumes $start) }
+  $ok = @()
+  foreach ($p in $picked) {
+    $why = Test-Resume $p
+    if ($why) { Tag warn "Skipped $([IO.Path]::GetFileName($p)): $why" } else { $ok += $p }
+  }
+  $paths = $ok
+  if (-not $paths.Count) { Tag note 'No resumes added. You can add them later in Settings > Resumes.' }
+} elseif ($a -match '^[nN]') { $paths = @() }
+if (-not $Demo) { Save-ResumePaths $paths }
+if ($paths.Count) { Tag done "Added $($paths.Count) resume$(if ($paths.Count -ne 1) { 's' }). They stay on this PC; nothing is uploaded until you click Attach." }
+
+# ---------- STEP 2: build ----------
+Stage 2 5 'Build'
+try { Build-All $paths } catch { Tag fail "Could not build the extension: $($_.Exception.Message)"; exit 1 }
 Tag done 'Extension built from this folder.'
 Bullet "Chrome, Brave, Edge   $chromeDir"
 Bullet "Firefox               $firefoxDir"
 
-# ---------- STEP 2: pick and install ----------
+# ---------- STEP 3: pick and install ----------
 $browsers = @(
   @{ Name = 'Google Chrome'; Kind = 'chromium'; Page = 'chrome://extensions'; Paths = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") },
   @{ Name = 'Brave'; Kind = 'chromium'; Page = 'brave://extensions'; Paths = @("$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe", "${env:ProgramFiles(x86)}\BraveSoftware\Brave-Browser\Application\brave.exe", "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\Application\brave.exe") },
@@ -142,7 +223,7 @@ $browsers = @(
 $found = @()
 foreach ($b in $browsers) { $exe = $b.Paths | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1; if ($exe) { $b.Exe = $exe; $found += $b } }
 
-Stage 2 4 'Install in your browser'
+Stage 3 5 'Install in your browser'
 if (-not $found.Count) { Tag fail 'No supported browser found. Install Chrome, Brave, Edge or Firefox, then run setup.bat again.'; exit 1 }
 Line '  Which browser do you apply from?' White
 Line ''
@@ -167,7 +248,7 @@ if ($b.Kind -eq 'chromium') {
   Do-Step 3 'Paste the folder into the picker''s address bar (Ctrl+V), press Enter, then "Select Folder"'
   Box 'folder' $chromeDir
   Do-Step 4 'Pin it' 'Puzzle-piece icon in the toolbar, then the pin next to Apply Copilot.'
-  Do-Step 5 'Leave the Settings tab that opens by itself' 'You need it in step 3.'
+  Do-Step 5 'Leave the Settings tab that opens by itself' 'You need it in step 4.'
   Line ''
   Tag note "If the page did not open, type $($b.Page) in the address bar."
 } else {
@@ -192,8 +273,8 @@ if ($b.Kind -eq 'chromium') {
 }
 $null = Ask 'Press Enter when Apply Copilot is installed'
 
-# ---------- STEP 3: profile ----------
-Stage 3 4 'Make your profile with your own AI'
+# ---------- STEP 4: profile ----------
+Stage 4 5 'Make your profile with your own AI'
 Line '  Apply Copilot fills only what is in your profile. An AI chat (ChatGPT, Gemini,' Gray
 Line '  Claude) interviews you and writes the file. It must ask about anything it does not know.' Gray
 Line ''
@@ -220,8 +301,8 @@ Do-Step 4 'Optional: AI drafts' 'Free key at build.nvidia.com/settings. Paste it
 $open = Ask 'Open the full instructions in Notepad? (y/N)'
 if ($open -match '^[yY]') { Start-Process notepad.exe (Join-Path $Root 'docs\profile-prompt.md') }
 
-# ---------- STEP 4: use ----------
-Stage 4 4 'Apply'
+# ---------- STEP 5: use ----------
+Stage 5 5 'Apply'
 Do-Step 1 'Open a job application' 'Greenhouse, Lever, Ashby, Workable, Keka, Workday, or any site via the toolbar icon.'
 Do-Step 2 'Click "Autofill this page" (bottom right) or press Alt+Shift+F'
 Do-Step 3 'Read the side panel' 'Needs you, To check, You choose. Answer what is left.'

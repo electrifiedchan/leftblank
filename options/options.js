@@ -5,6 +5,7 @@ import { DEFAULT_MODEL, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, isUsableKey, 
 import { STORAGE_KEY_PROFILE, findBlockedTerm, listUnknown, parseProfileText, summarize } from '../shared/profile.js';
 import { STORAGE_KEY_FEEDBACK, STORAGE_KEY_LEARNED, parseLearnedFile, skipQuestions, upsertLearned } from '../shared/learn.js';
 import { ICONS, setIcon, setSvg } from '../shared/icons.js';
+import { MAX_RESUME_BYTES, RESUME_TYPES, STORAGE_KEY_RESUMES, STORAGE_KEY_RESUME_PREFS, extOf, isResumeFile } from '../shared/resumes.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -131,6 +132,87 @@ $('access-grant').addEventListener('click', async () => {
   $('access').hidden = !!ok;
 });
 refreshAccess();
+
+// ---- Resumes ----
+
+const getPrefs = async () => (await chrome.storage.local.get(STORAGE_KEY_RESUME_PREFS))[STORAGE_KEY_RESUME_PREFS] || {};
+const getImported = async () => (await chrome.storage.local.get(STORAGE_KEY_RESUMES))[STORAGE_KEY_RESUMES] || [];
+const rsay = (t) => ($('resume-count').textContent = t);
+const kb = (n) => (n ? `${Math.max(1, Math.round(n / 1024))} KB` : '');
+
+async function renderResumes() {
+  const list = (await chrome.runtime.sendMessage({ type: 'list-resumes' }).catch(() => [])) || [];
+  const ol = $('resume-list');
+  ol.replaceChildren();
+  rsay(list.length ? '' : 'No resumes yet. Add them here, or run setup.bat, which asks for them.');
+  for (const r of list) {
+    const li = $('resume-tpl').content.firstElementChild.cloneNode(true);
+    li.querySelector('.lq').textContent = r.file;
+    li.querySelector('.lmeta').textContent = [r.source === 'packaged' ? 'Added by setup.bat' : 'Added here', kb(r.size), r.addedAt && `on ${new Date(r.addedAt).toLocaleDateString()}`].filter(Boolean).join(' · ');
+    const radio = li.querySelector('input[type=radio]');
+    radio.checked = r.isDefault;
+    radio.setAttribute('aria-label', `Make ${r.file} the default resume`);
+    radio.addEventListener('change', async () => {
+      const prefs = await getPrefs();
+      for (const k of Object.keys(prefs)) prefs[k] = { ...prefs[k], isDefault: false };
+      prefs[r.file] = { ...(prefs[r.file] || {}), isDefault: true };
+      await chrome.storage.local.set({ [STORAGE_KEY_RESUME_PREFS]: prefs });
+      rsay(`${r.file} is now the default.`);
+    });
+    const kw = li.querySelector('.r-kw');
+    kw.value = r.keywords.join(', ');
+    kw.setAttribute('aria-label', `Job words that pick ${r.file}`);
+    li.querySelector('.r-save').addEventListener('click', async () => {
+      const prefs = await getPrefs();
+      prefs[r.file] = { ...(prefs[r.file] || {}), keywords: kw.value.split(',').map((s) => s.trim()).filter(Boolean) };
+      await chrome.storage.local.set({ [STORAGE_KEY_RESUME_PREFS]: prefs });
+      rsay('Saved.');
+    });
+    const del = li.querySelector('.r-del');
+    setSvg(del, ICONS.trash);
+    del.setAttribute('aria-label', `Remove ${r.file}`);
+    if (r.source === 'packaged') {
+      del.disabled = true;
+      del.title = 'Added by setup.bat. Run setup.bat again without it to remove it.';
+    }
+    del.addEventListener('click', async () => {
+      await chrome.storage.local.set({ [STORAGE_KEY_RESUMES]: (await getImported()).filter((e) => e.file !== r.file) });
+      renderResumes();
+    });
+    ol.append(li);
+  }
+}
+
+const fileToBase64 = (file) =>
+  new Promise((ok, bad) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => bad(fr.error);
+    fr.readAsDataURL(file);
+  });
+
+$('resume-file').addEventListener('change', async (ev) => {
+  const files = [...(ev.target.files || [])];
+  ev.target.value = '';
+  let list = await getImported();
+  const skipped = [];
+  for (const f of files) {
+    if (!isResumeFile(f.name)) { skipped.push(`${f.name} (not PDF/DOC/DOCX)`); continue; }
+    if (f.size > MAX_RESUME_BYTES) { skipped.push(`${f.name} (over 5 MB)`); continue; }
+    const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+    if (extOf(f.name) === 'pdf' && String.fromCharCode(...head) !== '%PDF') { skipped.push(`${f.name} (not a real PDF)`); continue; }
+    const data = await fileToBase64(f);
+    list = [...list.filter((e) => e.file !== f.name), { file: f.name, size: f.size, type: f.type || RESUME_TYPES[extOf(f.name)], addedAt: Date.now(), data }];
+  }
+  try {
+    await chrome.storage.local.set({ [STORAGE_KEY_RESUMES]: list });
+  } catch (e) {
+    return rsay(`Could not save: ${e.message}`);
+  }
+  await renderResumes();
+  rsay(`Added ${files.length - skipped.length}.${skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''}`);
+});
+renderResumes();
 
 // ---- Saved answers ----
 
@@ -352,10 +434,10 @@ refreshStatus();
 
 $('wipe').addEventListener('click', async () => {
   if (!confirm('Delete your profile, saved answers, NVIDIA key and settings from this browser? Export first if you want a copy.')) return;
-  await chrome.storage.local.remove([STORAGE_KEY_PROFILE, STORAGE_KEY_LEARNED, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, STORAGE_KEY_FEEDBACK]);
+  await chrome.storage.local.remove([STORAGE_KEY_PROFILE, STORAGE_KEY_LEARNED, STORAGE_KEY_API_KEY, STORAGE_KEY_SETTINGS, STORAGE_KEY_FEEDBACK, STORAGE_KEY_RESUMES, STORAGE_KEY_RESUME_PREFS]);
   await chrome.storage.session.clear().catch(() => {});
   showProfileMessages();
-  await Promise.all([refreshProfile(), renderLearned(), refreshStatus()]);
+  await Promise.all([refreshProfile(), renderLearned(), refreshStatus(), renderResumes()]);
   $('learning-on').checked = true;
   setResult('Everything was deleted.');
 });

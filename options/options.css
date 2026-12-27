@@ -114,6 +114,8 @@ ol.learned { list-style: none; margin: 8px 0 0; padding: 0; }
 .steps li::marker { color: var(--accent); font-weight: 700; font-family: var(--mono); }
 .steps b { color: var(--text); }
 a { color: var(--accent); }
+.resume-row .def { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; font-size: 13px; color: var(--muted); }
+.resume-row .r-kw { flex: 1 1 240px; min-height: 30px; }
 .sublabel { margin: 22px 0 2px; font-size: 13px; font-weight: 650; }
 .wrong-row { display: flex; gap: 10px; align-items: center; }
 .wrong-row .lq { font-weight: 550; }

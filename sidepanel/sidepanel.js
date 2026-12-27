@@ -24,7 +24,7 @@ const LEGEND = [
   ['choose', 'you choose'],
   ['filled', 'filled'],
 ];
-const SOURCE = { profile: 'From your profile', saved: 'Saved answer', learned: 'Learned from you', page: 'Already on the page', you: 'Inserted by you', rule: '' };
+const SOURCE = { profile: 'From your profile', saved: 'Saved answer', learned: 'Learned from you', resume: 'Your resumes', page: 'Already on the page', you: 'Inserted by you', rule: '' };
 const KIND = { select: 'Dropdown', combo: 'Dropdown', choice: 'Choice', file: 'File' };
 const ATS = [
   [/greenhouse\.io$/, 'Greenhouse'], [/lever\.co$/, 'Lever'], [/ashbyhq\.com$/, 'Ashby'], [/workable\.com$/, 'Workable'],
@@ -35,6 +35,7 @@ let tabId = null;
 let current = null;
 let busy = null; // 'fill' | 'undo' | 'plan'
 const noteDrafts = new Map(); // half-typed correction notes survive re-renders
+const resumeChoice = new Map(); // your dropdown pick survives re-renders
 let headTimer = 0;
 let head = -1;
 
@@ -240,7 +241,7 @@ function renderRow(it) {
   if (it.state === 'choose' && !it.value) {
     v.classList.add('hint');
     const kind = KIND[it.kind];
-    if (it.hint && it.source !== 'rule' && !it.skills) {
+    if (it.hint && it.source !== 'rule' && !it.skills && !it.resume) {
       v.append(`${kind || 'Hint'} · `, el('span', 'pick', it.hint));
     } else v.textContent = [kind, it.hint].filter(Boolean).join(' · ');
   } else if (it.value) v.textContent = it.value;
@@ -250,7 +251,7 @@ function renderRow(it) {
   }
   li.querySelector('.why').textContent = [SOURCE[it.source], it.reason].filter(Boolean).join(' · ');
 
-  const copyText = it.value || (it.state === 'choose' && it.source !== 'rule' && !it.skills ? it.hint : '') || '';
+  const copyText = it.value || (it.state === 'choose' && it.source !== 'rule' && !it.skills && !it.resume ? it.hint : '') || '';
   const copy = li.querySelector('.act-copy');
   setSvg(copy, ICONS.copy);
   copy.setAttribute('aria-label', `Copy value for ${label}`);
@@ -273,9 +274,41 @@ function renderRow(it) {
   show.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'locate-field', tabId, frameId: it.frameId, acid: it.acid }).catch(() => {}));
 
   if (it.correction) renderCorrection(li, it);
+  if (it.resume && it.resume.options && it.resume.options.length && !it.resume.attached) renderResume(li, it, label);
   if (it.skills || it.progress) renderSkills(li, it, label);
   if (it.suggestion) renderSuggestion(li, it, label);
   return li;
+}
+
+function renderResume(li, it, label) {
+  const box = li.querySelector('.resume-run');
+  box.hidden = false;
+  const sel = li.querySelector('.r-pick');
+  const msg = li.querySelector('.r-msg');
+  for (const f of it.resume.options) {
+    const o = el('option', '', f === it.resume.suggested ? `${f} (suggested)` : f);
+    o.value = f;
+    sel.append(o);
+  }
+  sel.value = resumeChoice.get(`${it.frameId}:${it.acid}`) || it.resume.suggested || it.resume.options[0];
+  sel.addEventListener('change', () => resumeChoice.set(`${it.frameId}:${it.acid}`, sel.value));
+  const go = li.querySelector('.act-attach');
+  setIcon(go, 'upload', 'Attach');
+  go.setAttribute('aria-label', `Attach the selected resume to "${label}"`);
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    sel.disabled = true;
+    msg.className = 'r-msg';
+    msg.textContent = 'Attaching… then waiting for the site to read it.';
+    const r = await chrome.runtime.sendMessage({ type: 'attach-resume', tabId, frameId: it.frameId, acid: it.acid, file: sel.value }).catch(() => null);
+    if (r && r.ok) announce(`Attached ${sel.value}.${r.refilled ? ' Filled what the site left empty.' : ''} Check the fields the site filled from it.`);
+    else {
+      msg.className = 'r-msg bad';
+      msg.textContent = (r && r.error) || 'Could not attach it. Upload it yourself.';
+      go.disabled = false;
+      sel.disabled = false;
+    }
+  });
 }
 
 function renderCorrection(li, it) {

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Job Application for Voice AI Intern at Acme</title></head>
+<body>
+  <h1>Voice AI Intern</h1>
+  <div class="location">Remote</div>
+  <form id="app">
+    <!-- Ashby-style box that parses a resume to prefill: must never be used for attaching. -->
+    <label for="auto">Autofill from resume</label>
+    <input id="auto" type="file" accept=".pdf">
+
+    <label for="fn">First name</label>
+    <input id="fn" name="first_name">
+    <label for="em">Email</label>
+    <input id="em" name="email" type="email">
+
+    <div class="upload">
+      <label for="resume">Resume/CV *</label>
+      <input id="resume" type="file" name="resume" accept=".pdf,.doc,.docx" style="position:absolute;opacity:0;width:1px;height:1px">
+      <span id="resume-name">No file chosen</span>
+    </div>
+
+    <label for="cover">Cover letter</label>
+    <input id="cover" type="file" name="cover_letter" accept=".pdf">
+    <button type="submit">Submit application</button>
+  </form>
+  <script>
+    window.__submitted = 0;
+    window.__resumeEvents = [];
+    document.getElementById('app').addEventListener('submit', (e) => { e.preventDefault(); window.__submitted++; });
+    const r = document.getElementById('resume');
+    r.addEventListener('change', () => {
+      const f = r.files[0];
+      window.__resumeEvents.push(f ? `${f.name}:${f.size}:${f.type}` : 'none');
+      document.getElementById('resume-name').textContent = f ? f.name : 'No file chosen';
+      // Like Workday/Ashby: read the resume and fill a field itself, a bit later.
+      setTimeout(() => {
+        const fn = document.getElementById('fn');
+        if (!fn.value) { fn.value = 'Parsed'; fn.dispatchEvent(new Event('input', { bubbles: true })); }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

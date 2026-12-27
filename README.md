@@ -11,7 +11,7 @@
   <img alt="Works in Chrome and Brave" src="https://img.shields.io/badge/works%20in-Chrome%20%7C%20Brave%20%7C%20Edge%20%7C%20Firefox-1f2937">
   <img alt="No account" src="https://img.shields.io/badge/account-none-12804a">
   <img alt="Data stays local" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-12804a">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-65%20unit%20%C2%B7%2092%20browser-12804a">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-70%20unit%20%C2%B7%20109%20browser-12804a">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-6b7385">
 </p>
 
@@ -34,6 +34,7 @@ Existing tools fail in the same ways. Hands-on reviews and user reports in 2024-
 | Values already on the page | Overwrite them | Kept. Shown under **To check** |
 | Your corrections | Forgotten | Asked once: only this job, use mine everywhere, or it was wrong |
 | Skills boxes | Type-click-repeat by hand | **Add skills** types each one and picks exact matches |
+| Resumes | One resume for everything, or attached without asking | Suggests the right one for the job, says why, attaches only when you click |
 | Account, server, tracking | Required | None. Everything stays in your browser |
 | Unrelated websites | Script runs on every page | Nothing runs there |
 | Submit | Sometimes automated | Never. You review and submit |
@@ -147,7 +148,7 @@ cd apply-copilot
 setup.bat
 ```
 
-`setup.bat` (Windows, nothing to install) builds the extension for your browser, asks which one you use, opens its extensions page, copies the folder path to your clipboard, and shows exactly what to click. It then copies the AI profile prompt to your clipboard and walks you through importing your profile.
+`setup.bat` (Windows, nothing to install) builds the extension for your browser, asks which one you use, opens its extensions page, copies the folder path to your clipboard, and shows exactly what to click. It also asks for your resumes (optional, pick them all at once), then copies the AI profile prompt to your clipboard and walks you through importing your profile.
 
 <p align="center"><img src="docs/images/setup.png" alt="setup.bat: coloured steps with DONE, DO THIS, COPIED and WARNING tags" width="640"></p>
 
@@ -194,15 +195,15 @@ Open a job form and click **Autofill this page** (or press <kbd>Alt</kbd>+<kbd>S
 - [x] Skills boxes (Workday, type-ahead, tags)
 - [x] Learn from corrections
 - [x] Guided tour and first-run setup
-- [ ] Resume upload: import your PDFs once, pick one per job, attach it
+- [x] Resumes: add them once (setup or Settings), a suggestion per job with the reason, attach with one click
 - [ ] AI drafts for essay questions (NVIDIA NIM), shown as suggestions
 - [ ] More site adapters: Workday multi-step pages, SmartRecruiters, iCIMS
 
 ## Development
 
 ```text
-npm test            # 65 unit tests (node --test)
-npm run test:e2e    # 92 browser checks on local fixtures (fill, skills, corrections, tour)
+npm test            # 70 unit tests (node --test)
+npm run test:e2e    # 109 browser checks on local fixtures (fill, skills, corrections, tour, resumes)
 ```
 
 The browser tests load the extension in a throwaway Chromium profile and contact no job site. They need Playwright (`npm i -D playwright`, or set `PLAYWRIGHT_DIR`) and a Chromium build. Branded Chrome no longer loads unpacked extensions from the command line, so set `CHROMIUM_PATH` to Chromium or `brave.exe`.

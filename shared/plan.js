@@ -8,10 +8,12 @@ export const STATES = ['needs', 'check', 'choose', 'failed', 'filled'];
 
 /** learned: answers you typed before (they win over answers imported with the profile). */
 /** skip: normalized questions you marked "It was wrong" (never filled automatically again). */
-export function buildPlan(scan, profile, learned = [], skip = []) {
+/** resumes: merged list from shared/resumes.js (packaged + imported). */
+export function buildPlan(scan, profile, learned = [], skip = [], resumes = []) {
   const hints = (scan.frames || []).map((f) => f.hints || '').join(' ');
   const workMode = detectWorkMode(hints);
-  const ctx = { profile: { ...(profile || {}), answers: mergeAnswers(learned, profile && profile.answers) }, workMode, skip: new Set(skip) };
+  const job = { title: scan.title || '', text: hints };
+  const ctx = { profile: { ...(profile || {}), answers: mergeAnswers(learned, profile && profile.answers) }, workMode, skip: new Set(skip), resumes, job };
   const items = [];
   for (const frame of scan.frames || []) {
     for (const it of groupForDisplay(frame.fields)) {

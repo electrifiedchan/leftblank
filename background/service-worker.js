@@ -9,6 +9,7 @@ import { STORAGE_KEY_PROFILE, findBlockedTerm } from '../shared/profile.js';
 import { STORAGE_KEY_FEEDBACK, STORAGE_KEY_LEARNED, addFeedback, checkLearnable, revertLearned, skipQuestions, upsertLearned } from '../shared/learn.js';
 import { STORAGE_KEY_SETTINGS } from '../shared/nim-config.js';
 import { hostOf } from '../shared/scan-view.js';
+import { RESUME_TYPES, STORAGE_KEY_RESUMES, STORAGE_KEY_RESUME_PREFS, extOf, isResumeFile, mergeResumes } from '../shared/resumes.js';
 
 const PAGE_PREFIX = 'page:';
 const UNDO_PREFIX = 'unlearn:';
@@ -87,12 +88,71 @@ async function loadLearning() {
   const settings = got[STORAGE_KEY_SETTINGS] || {};
   return { learned: got[STORAGE_KEY_LEARNED] || [], enabled: settings.learning !== false };
 }
+// ---- Resumes ----
+// Packaged by setup.bat into resumes/ (not web-accessible), or imported in Settings.
+async function packagedResumes() {
+  try {
+    const res = await fetch(chrome.runtime.getURL('resumes/index.json'), { cache: 'no-store' });
+    if (!res.ok) return [];
+    const list = await res.json();
+    return Array.isArray(list) ? list.filter((e) => e && typeof e.file === 'string' && isResumeFile(e.file) && !/[\\/]/.test(e.file)) : [];
+  } catch {
+    return [];
+  }
+}
+async function loadResumes() {
+  const [packaged, got, profile] = await Promise.all([packagedResumes(), chrome.storage.local.get([STORAGE_KEY_RESUMES, STORAGE_KEY_RESUME_PREFS]), loadProfile()]);
+  const imported = (got[STORAGE_KEY_RESUMES] || []).map(({ data, ...meta }) => meta);
+  return mergeResumes({ packaged, imported, profile, prefs: got[STORAGE_KEY_RESUME_PREFS] || {} });
+}
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function resumeData(file) {
+  const imported = ((await chrome.storage.local.get(STORAGE_KEY_RESUMES))[STORAGE_KEY_RESUMES] || []).find((e) => e.file === file);
+  if (imported && imported.data) return { name: file, type: imported.type || RESUME_TYPES[extOf(file)], base64: imported.data };
+  const list = await packagedResumes();
+  if (!list.some((e) => e.file === file)) return null;
+  const res = await fetch(chrome.runtime.getURL(`resumes/${encodeURIComponent(file)}`));
+  if (!res.ok) return null;
+  return { name: file, type: RESUME_TYPES[extOf(file)], base64: toBase64(await res.arrayBuffer()) };
+}
+
+/** You clicked Attach. After the site has read the file, the panel is refreshed. */
+async function attachResume(tabId, frameId, acid, file) {
+  const known = (await loadResumes()).some((r) => r.file === file);
+  if (!known) return { ok: false, error: 'That resume is not in your list.' };
+  const data = await resumeData(file);
+  if (!data) return { ok: false, error: 'Could not read that resume. Add it again in Settings or run setup.bat.' };
+  await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: ['content/attach.js'] });
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId, frameIds: [frameId] },
+    func: (id, f) => globalThis.ApplyCopilotAttach.attach(id, f),
+    args: [String(acid), data],
+  });
+  const res = (r && r.result) || { ok: false, reason: 'No answer from the page.' };
+  if (!res.ok) {
+    await updateItem(tabId, frameId, acid, { state: 'failed', reason: res.reason });
+    return { ok: false, error: res.reason };
+  }
+  await updateItem(tabId, frameId, acid, { state: 'filled', value: file, source: 'you', reason: 'Attached. Waiting for the site to read it…', resume: null });
+  // Sites like Workday and Ashby read the resume and fill fields themselves. Give them a moment,
+  // then scan again: if you already filled the page, fill what is still empty (never overwrites).
+  await sleep(3500);
+  const before = await getRecord(tabId);
+  const next = before && before.filledAt ? await fillTab(tabId) : await planTab(tabId);
+  return { ok: true, refilled: !!(before && before.filledAt), record: next };
+}
+
 async function loadFeedback() {
   return (await chrome.storage.local.get(STORAGE_KEY_FEEDBACK))[STORAGE_KEY_FEEDBACK] || [];
 }
 async function makePlan(s) {
-  const [profile, { learned }, feedback] = await Promise.all([loadProfile(), loadLearning(), loadFeedback()]);
-  return buildPlan(s, profile, learned, skipQuestions(feedback));
+  const [profile, { learned }, feedback, resumes] = await Promise.all([loadProfile(), loadLearning(), loadFeedback(), loadResumes()]);
+  return buildPlan(s, profile, learned, skipQuestions(feedback), resumes);
 }
 
 // Tell each frame which text fields to watch for your typing.
@@ -433,6 +493,8 @@ const HANDLERS = {
     allow: fromExtensionPage,
     run: (msg) => resolveCorrection(msg.tabId, msg.frameId, msg.acid, String(msg.choice || ''), String(msg.note || '').slice(0, 500)),
   },
+  'attach-resume': { allow: fromExtensionPage, run: (msg) => attachResume(msg.tabId, msg.frameId, msg.acid, String(msg.file || '')) },
+  'list-resumes': { allow: fromExtensionPage, run: () => loadResumes() },
   'add-skills': { allow: fromExtensionPage, run: (msg) => addSkills(msg.tabId, msg.frameId, msg.acid) },
   'stop-skills': { allow: fromExtensionPage, run: (msg) => stopSkills(msg.tabId, msg.frameId) },
   'learn-answer': { allow: fromContentScript, run: (msg, sender) => learnAnswer(sender.tab.id, sender.frameId, msg.acid, String(msg.value ?? '').slice(0, 6000)) },
@@ -468,4 +530,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // Test hook for the e2e smoke test (service worker console only; not reachable from pages).
-globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills, resolveCorrection };
+globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills, resolveCorrection, attachResume, loadResumes };
