@@ -1,6 +1,6 @@
 # Build your profile with your own AI
 
-Apply Copilot fills forms only from a profile file you give it. The fastest way to make that file is to let an AI chat interview you. It already knows some of your facts (if you've used it before), asks you for the rest, and returns one JSON file.
+LeftBlank fills forms only from a profile file you give it. The fastest way to make that file is to let an AI chat interview you. It already knows some of your facts (if you've used it before), asks you for the rest, and returns one JSON file.
 
 ## Before you start, have these ready
 
@@ -27,7 +27,7 @@ Never paste passwords, OTPs, PAN, Aadhaar, passport or bank numbers into any cha
 Copy everything in the box into a new chat with your AI (ChatGPT, Gemini, Claude, ...).
 
 ```text
-You are going to help me build my profile file for a job-application autofill tool called Apply Copilot. Accuracy matters more than speed: the tool types these values into real applications.
+You are going to help me build my profile file for a job-application autofill tool called LeftBlank. Accuracy matters more than speed: the tool types these values into real applications.
 
 HOW TO WORK
 1. First, collect what you ALREADY know about me from this chat, our earlier chats, memory, and any files I attach. Do not invent anything.
@@ -94,7 +94,7 @@ Start now with step 1: tell me briefly what you already know about me, then ask 
 
 1. Copy the JSON from the chat into a file named `profile.json` (any `profile*.json` is gitignored in this repo).
 2. Read it once. Fix anything wrong.
-3. Open Apply Copilot **Settings → Profile → Import file** and pick it. Errors (for example a blocked word inside a value) are shown and nothing is saved until they're fixed.
+3. Open LeftBlank **Settings → Profile → Import file** and pick it. Errors (for example a blocked word inside a value) are shown and nothing is saved until they're fixed.
 4. Fields you left null show under **Not set, asked on forms**. Answer them on the next form and they're learned.
 
 A filled example for a made-up person is in [`profile.example.json`](profile.example.json). To add more past answers later, use [`answers-prompt.md`](answers-prompt.md).

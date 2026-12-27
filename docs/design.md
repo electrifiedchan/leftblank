@@ -1,6 +1,6 @@
 # Design notes
 
-What Apply Copilot does differently, based on how existing autofill extensions fail.
+What LeftBlank does differently, based on how existing autofill extensions fail.
 
 ## What goes wrong in other tools
 
@@ -15,7 +15,7 @@ From hands-on reviews and user reports (paraphrased):
 
 ## Rules that follow from that
 
-| Problem | Apply Copilot |
+| Problem | LeftBlank |
 |---|---|
 | Slow on every tab | Nothing runs on unrelated sites. On job sites the content script only draws one small button; scanning and filling happen only when you click. |
 | Guessed answers | A text field is filled only from your profile or an answer you typed before. Anything else is left blank and marked NEW. |

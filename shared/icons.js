@@ -52,7 +52,9 @@ export const ICONS = {
 
 /** Parse one of our own static SVG strings into a node (no innerHTML). */
 export function svgNode(markup) {
-  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
+  // Parsed as XML, so the SVG namespace must be declared or nothing is drawn.
+  const xml = /^<svg[^>]*\sxmlns=/.test(markup) ? markup : markup.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
   return document.importNode(doc.documentElement, true);
 }
 

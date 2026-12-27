@@ -1,6 +1,6 @@
 # Prompt: collect answers you already gave on application forms
 
-Paste the block below into an AI chat that has helped you fill applications before. It returns your past form questions and answers as JSON. Check it, save it as a `.json` file, then import it in Apply Copilot **Settings → Saved answers → Import**. Your profile is not changed.
+Paste the block below into an AI chat that has helped you fill applications before. It returns your past form questions and answers as JSON. Check it, save it as a `.json` file, then import it in LeftBlank **Settings → Saved answers → Import**. Your profile is not changed.
 
 ```text
 List the application-form questions I have already answered, using only what you know from our chats and my files. This is for my autofill tool, so accuracy matters more than coverage.

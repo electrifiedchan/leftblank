@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Apply Copilot" width="880">
+  <img src="docs/banner.svg" alt="LeftBlank" width="880">
 </p>
 
 <p align="center">
-  <b>A Chrome, Brave, Edge and Firefox extension that fills job application forms from your own profile, leaves what it doesn't know for you, learns from what you type, and never clicks Submit.</b>
+  <b>Fills what it knows. Leaves the rest blank for you. Never submits.</b><br>A Chrome, Brave, Edge and Firefox extension for job applications: it fills forms from your own profile, leaves what it doesn't know blank, learns from what you type, and never clicks Submit.
 </p>
 
 <p align="center">
@@ -25,9 +25,9 @@
 
 ## Why another autofill extension
 
-Existing tools fail in the same ways. Hands-on reviews and user reports in 2024-2026 show them guessing "How did you hear about us?", ticking consent boxes, reusing a US work-authorization "Yes" for a job in Taiwan, inventing dates, slowing every tab, and never learning from corrections. Apply Copilot is built around the opposite rules. The research behind each one is in [`docs/design.md`](docs/design.md).
+Existing tools fail in the same ways. Hands-on reviews and user reports in 2024-2026 show them guessing "How did you hear about us?", ticking consent boxes, reusing a US work-authorization "Yes" for a job in Taiwan, inventing dates, slowing every tab, and never learning from corrections. LeftBlank is built around the opposite rules. The research behind each one is in [`docs/design.md`](docs/design.md).
 
-| | Most autofill tools | Apply Copilot |
+| | Most autofill tools | LeftBlank |
 |---|---|---|
 | Unknown questions | Guess an answer | Leave it blank and list it under **Needs you** |
 | Dropdowns, checkboxes, consent | Pick or tick for you | Never touched. You choose, with a hint from your profile |

@@ -1,4 +1,4 @@
-// Apply Copilot resume attach (content script, classic script, every frame).
+// LeftBlank resume attach (content script, classic script, every frame).
 // Runs only when you click "Attach" in the side panel. Puts one file into one
 // resume box, exactly as if you had picked it, then checks it stayed. Never
 // touches other file boxes, never clicks upload or submit buttons.

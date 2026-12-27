@@ -201,6 +201,11 @@ try {
   check('panel sections in order', sections.join('|') === "Needs you|Couldn't fill|To check|You choose|Filled", sections.join('|'));
   check('panel counts line', /need you/.test(await panel.locator('#counts').textContent()), await panel.locator('#counts').textContent());
   check('"Page changed" banner hidden when the page has not changed', !(await panel.locator('#stale').isVisible()));
+  const icons = await panel.evaluate(() => {
+    const svgs = [...document.querySelectorAll('.row .state svg, .group-head svg, #matrix svg, .act-show svg, #options svg')];
+    return { n: svgs.length, drawn: svgs.filter((s) => s.namespaceURI === 'http://www.w3.org/2000/svg' && s.getBoundingClientRect().width > 0).length };
+  });
+  check('icons and the progress bar are actually drawn', icons.n > 10 && icons.drawn === icons.n, JSON.stringify(icons));
   check('"Filled" is folded by default', (await panel.locator('details.group[data-state=filled]').getAttribute('open')) === null);
   check('country row shows the hint', /Dropdown · India/.test(await panel.locator('.row[data-state=choose]', { hasText: 'Country' }).locator('.v').textContent()));
 

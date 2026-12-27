@@ -1,4 +1,4 @@
-// Apply Copilot filler (content script, classic script, every frame).
+// LeftBlank filler (content script, classic script, every frame).
 // Types values into EMPTY text fields only, using the native value setter plus
 // input/change events so React/Vue/Angular register the change. Never clicks,
 // never focuses, never presses keys, never submits, never touches dropdowns,

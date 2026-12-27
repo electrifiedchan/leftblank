@@ -1,4 +1,4 @@
-// Apply Copilot learner (content script, classic script, every frame).
+// LeftBlank learner (content script, classic script, every frame).
 // After a fill or preview, watches the text fields the side panel listed. When YOU
 // change one (a trusted change event: real typing, not a script), it asks the service
 // worker to save the answer, then shows a small "Saved for next time · Undo" note.

@@ -109,7 +109,7 @@ function download(name, data) {
 
 $('profile-export').addEventListener('click', async () => {
   const { [STORAGE_KEY_PROFILE]: p } = await chrome.storage.local.get(STORAGE_KEY_PROFILE);
-  if (p) download('apply-copilot-profile.json', p);
+  if (p) download('leftblank-profile.json', p);
 });
 $('profile-remove').addEventListener('click', async () => {
   if (!confirm('Remove your profile from this browser? Export it first if you have no copy.')) return;
@@ -316,7 +316,7 @@ async function renderWrong() {
 renderWrong();
 
 $('learned-search').addEventListener('input', renderLearned);
-$('learned-export').addEventListener('click', async () => download('apply-copilot-saved-answers.json', { schema: 'apply-copilot/learned@1', exportedAt: new Date().toISOString(), learned: await getLearned() }));
+$('learned-export').addEventListener('click', async () => download('leftblank-saved-answers.json', { schema: 'apply-copilot/learned@1', exportedAt: new Date().toISOString(), learned: await getLearned() }));
 $('learned-file').addEventListener('change', async (ev) => {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';

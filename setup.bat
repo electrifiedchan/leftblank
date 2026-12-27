@@ -1,5 +1,5 @@
 @echo off
-rem Apply Copilot setup: builds the extension folders and walks you through installing it.
+rem LeftBlank setup: builds the extension folders and walks you through installing it.
 rem Double-click this file, or run it from a terminal. Nothing is sent anywhere.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\setup.ps1" %*
 if errorlevel 1 (

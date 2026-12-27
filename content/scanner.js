@@ -1,4 +1,4 @@
-// Apply Copilot field scanner (content script, classic script, runs in every frame).
+// LeftBlank field scanner (content script, classic script, runs in every frame).
 // Ported from reference/prototype/lib/fields.js -> enumerateControls.
 // Read-only: it tags controls with data-ac-id and returns descriptors. It never
 // changes a value, focuses a field, clicks, or submits anything.

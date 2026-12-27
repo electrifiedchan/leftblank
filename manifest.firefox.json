@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Apply Copilot",
+  "name": "LeftBlank",
   "version": "0.1.0",
   "description": "Autofills job application forms from your own rules and answers. Never submits.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "apply-copilot@electrifiedchan.github.io",
+      "id": "leftblank@electrifiedchan.github.io",
       "strict_min_version": "140.0",
       "data_collection_permissions": { "required": ["none"] }
     }
@@ -43,7 +43,7 @@
     }
   ],
   "action": {
-    "default_title": "Apply Copilot: scan this page",
+    "default_title": "LeftBlank: scan this page",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -59,7 +59,7 @@
   },
   "sidebar_action": {
     "default_panel": "sidepanel/sidepanel.html",
-    "default_title": "Apply Copilot",
+    "default_title": "LeftBlank",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

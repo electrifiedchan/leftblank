@@ -6,7 +6,7 @@
   globalThis.__applyCopilotButton = true;
 
   // Top frame only, plus Greenhouse forms embedded on a company site (where the top
-  // page has no Apply Copilot button of its own).
+  // page has no LeftBlank button of its own).
   const ATS_HOST = /(^|\.)greenhouse\.io$|^jobs\.ashbyhq\.com$|^jobs\.lever\.co$|^apply\.workable\.com$|(^|\.)keka\.com$|(^|\.)myworkday(jobs|site)\.com$/;
   // Chrome has ancestorOrigins; Firefox doesn't, so fall back to the embedding page (referrer).
   const ancestors = location.ancestorOrigins ? [...location.ancestorOrigins] : document.referrer ? [document.referrer] : [];
@@ -50,8 +50,8 @@
     </style>
     <div class="wrap">
       <div class="note" role="status" aria-live="polite"></div>
-      <button class="main" type="button" title="Apply Copilot: fill empty fields from your profile. Never submits."><span class="dot"></span><span class="txt"></span></button>
-      <button class="close" type="button" title="Hide for this page" aria-label="Hide Apply Copilot button">×</button>
+      <button class="main" type="button" title="LeftBlank: fill empty fields from your profile. Never submits."><span class="dot"></span><span class="txt"></span></button>
+      <button class="close" type="button" title="Hide for this page" aria-label="Hide LeftBlank button">×</button>
     </div>`;
   const main = root.querySelector('button.main');
   const txt = root.querySelector('.txt');
@@ -79,11 +79,11 @@
       } else {
         const c = r.plan.counts;
         const typed = r.plan.items.filter((i) => i.done).length;
-        const panel = r.panelOpened ? '' : ' Click the Apply Copilot toolbar icon to see the list.';
+        const panel = r.panelOpened ? '' : ' Click the LeftBlank toolbar icon to see the list.';
         showNote(`Filled ${typed}. ${c.needs} need you, ${c.choose} for you to choose. Nothing was submitted.${panel}`);
       }
     } catch (e) {
-      showNote(/context invalidated/i.test(String(e && e.message)) ? 'Apply Copilot was reloaded. Refresh this page.' : 'Could not fill this page.');
+      showNote(/context invalidated/i.test(String(e && e.message)) ? 'LeftBlank was reloaded. Refresh this page.' : 'Could not fill this page.');
     } finally {
       main.disabled = false;
       txt.textContent = LABEL;

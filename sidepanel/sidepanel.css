@@ -1,4 +1,4 @@
-/* Apply Copilot side panel. Light and dark follow the browser. */
+/* LeftBlank side panel. Light and dark follow the browser. */
 :root {
   color-scheme: light dark;
   --bg: #f6f7f9; --surface: #ffffff; --raised: #f1f3f6; --line: #e5e8ed; --line-strong: #d3d8e0;

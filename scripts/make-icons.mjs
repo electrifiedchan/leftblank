@@ -32,15 +32,22 @@ const chunk = (type, data) => {
   return Buffer.concat([len, td, crc]);
 };
 
-// Shape test in unit coordinates (0..1). Returns an RGBA colour or null.
+// LeftBlank mark, in unit coordinates (0..1): a form with two filled fields (white bars)
+// and one field left blank for you (amber outline with a cursor). Returns a colour or null.
+function inRoundRect(x, y, x0, y0, x1, y1, r) {
+  const cx = Math.min(Math.max(x, x0 + r), x1 - r);
+  const cy = Math.min(Math.max(y, y0 + r), y1 - r);
+  return (x - cx) ** 2 + (y - cy) ** 2 <= r * r && x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
 function shade(x, y) {
-  const r = 0.2;
-  const cx = Math.min(Math.max(x, r), 1 - r);
-  const cy = Math.min(Math.max(y, r), 1 - r);
-  if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) return null;
-  if ((x - 0.74) ** 2 + (y - 0.74) ** 2 < 0.12 ** 2) return ORANGE;
-  const bar = (y0, x1) => y >= y0 && y <= y0 + 0.11 && x >= 0.2 && x <= x1;
-  if (bar(0.22, 0.8) || bar(0.42, 0.8) || bar(0.62, 0.54)) return WHITE;
+  if (!inRoundRect(x, y, 0, 0, 1, 1, 0.24)) return null;
+  const bar = (y0, x1) => inRoundRect(x, y, 0.2, y0, x1, y0 + 0.12, 0.06);
+  if (bar(0.2, 0.8) || bar(0.38, 0.62)) return WHITE;
+  // The blank field: outline only.
+  const outer = inRoundRect(x, y, 0.2, 0.58, 0.8, 0.82, 0.07);
+  const inner = inRoundRect(x, y, 0.27, 0.65, 0.73, 0.75, 0.03);
+  if (outer && !inner) return ORANGE;
+  if (x >= 0.32 && x <= 0.37 && y >= 0.645 && y <= 0.755) return ORANGE; // cursor
   return BLUE;
 }
 

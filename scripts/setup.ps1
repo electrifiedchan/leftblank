@@ -1,4 +1,4 @@
-# Apply Copilot setup (Windows PowerShell 5.1+, no other tools needed).
+# LeftBlank setup (Windows PowerShell 5.1+, no other tools needed).
 #  1. Builds dist\chrome (Chrome, Brave, Edge) and dist\firefox.
 #  2. Asks which browser you use, opens its extensions page, copies the folder path.
 #  3. Shows exactly what to click, then helps you make your profile with your own AI.
@@ -27,11 +27,12 @@ function Header {
   Line ''
   Line ("  $TL" + ($H * ($W - 2)) + "$TR") DarkCyan
   Write-Host "  $V  " -ForegroundColor DarkCyan -NoNewline
-  Write-Host 'APPLY COPILOT' -ForegroundColor White -NoNewline
-  Write-Host '  setup'.PadRight($W - 17) -ForegroundColor DarkGray -NoNewline
+  $name = 'LEFTBLANK'
+  Write-Host $name -ForegroundColor White -NoNewline
+  Write-Host '  setup'.PadRight($W - 4 - $name.Length) -ForegroundColor DarkGray -NoNewline
   Write-Host "$V" -ForegroundColor DarkCyan
   Write-Host "  $V  " -ForegroundColor DarkCyan -NoNewline
-  Write-Host 'Fills job applications from your own profile. Never submits.'.PadRight($W - 4) -ForegroundColor Gray -NoNewline
+  Write-Host 'Fills what it knows. Leaves the rest blank for you. Never submits.'.PadRight($W - 4) -ForegroundColor Gray -NoNewline
   Write-Host "$V" -ForegroundColor DarkCyan
   Line ("  $BL" + ($H * ($W - 2)) + "$BR") DarkCyan
 }
@@ -156,7 +157,7 @@ function Build-All($resumePaths) {
   Add-Resumes $script:firefoxDir $resumePaths
   $firefoxDir = $script:firefoxDir
   # Zip for addons.mozilla.org. Built by hand: PS 5.1 Compress-Archive writes backslash paths, which Firefox rejects.
-  $zip = Join-Path $Dist 'apply-copilot-firefox.zip'
+  $zip = Join-Path $Dist 'leftblank-firefox.zip'
   if (Test-Path $zip) { Remove-Item $zip -Force }
   Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
   $za = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
@@ -247,7 +248,7 @@ if ($b.Kind -eq 'chromium') {
   Do-Step 2 'Click "Load unpacked"'
   Do-Step 3 'Paste the folder into the picker''s address bar (Ctrl+V), press Enter, then "Select Folder"'
   Box 'folder' $chromeDir
-  Do-Step 4 'Pin it' 'Puzzle-piece icon in the toolbar, then the pin next to Apply Copilot.'
+  Do-Step 4 'Pin it' 'Puzzle-piece icon in the toolbar, then the pin next to LeftBlank.'
   Do-Step 5 'Leave the Settings tab that opens by itself' 'You need it in step 4.'
   Line ''
   Tag note "If the page did not open, type $($b.Page) in the address bar."
@@ -263,19 +264,19 @@ if ($b.Kind -eq 'chromium') {
   Do-Step 1 'Click "Load Temporary Add-on..."'
   Do-Step 2 'Paste the path into the file name box (Ctrl+V) and press Enter'
   Box 'file' $mf
-  Do-Step 3 'Allow it on job sites' 'Menu > Add-ons and themes > Apply Copilot > Permissions: switch them on. Settings also has an "Allow access" button.'
-  Do-Step 4 'Pin it' 'Puzzle-piece icon > gear next to Apply Copilot > Pin to toolbar.'
-  Do-Step 5 'Open its Settings' 'about:addons > Apply Copilot > three dots > Options.'
+  Do-Step 3 'Allow it on job sites' 'Menu > Add-ons and themes > LeftBlank > Permissions: switch them on. Settings also has an "Allow access" button.'
+  Do-Step 4 'Pin it' 'Puzzle-piece icon > gear next to LeftBlank > Pin to toolbar.'
+  Do-Step 5 'Open its Settings' 'about:addons > LeftBlank > three dots > Options.'
   Line ''
   Tag warn 'Firefox removes add-ons loaded this way when it closes.'
   Bullet 'Load it again the same way next time (about 20 seconds). Profile and saved answers are kept.'
   Bullet "For a permanent install, sign $zip for free on addons.mozilla.org." DarkGray
 }
-$null = Ask 'Press Enter when Apply Copilot is installed'
+$null = Ask 'Press Enter when LeftBlank is installed'
 
 # ---------- STEP 4: profile ----------
 Stage 4 5 'Make your profile with your own AI'
-Line '  Apply Copilot fills only what is in your profile. An AI chat (ChatGPT, Gemini,' Gray
+Line '  LeftBlank fills only what is in your profile. An AI chat (ChatGPT, Gemini,' Gray
 Line '  Claude) interviews you and writes the file. It must ask about anything it does not know.' Gray
 Line ''
 Line '  Have these ready' White
@@ -292,11 +293,11 @@ Line ''
 if ($m.Success) { Set-Clipboard -Value $m.Groups[1].Value; Tag copy 'The AI prompt is on your clipboard.' }
 else { Tag note 'Open docs\profile-prompt.md and copy the prompt from it.' }
 Line ''
-Tag todo 'Now, in your AI chat and Apply Copilot:'
+Tag todo 'Now, in your AI chat and LeftBlank:'
 Line ''
 Do-Step 1 'Open your AI chat, paste (Ctrl+V), send, and answer its questions'
 Do-Step 2 'Copy the JSON it gives you and save it as profile.json' 'Notepad: paste, File > Save as, "Save as type: All files", name profile.json.'
-Do-Step 3 'In Apply Copilot Settings, click "Import file" and pick profile.json'
+Do-Step 3 'In LeftBlank Settings, click "Import file" and pick profile.json'
 Do-Step 4 'Optional: AI drafts' 'Free key at build.nvidia.com/settings. Paste it under Settings > AI, then "Test key".'
 $open = Ask 'Open the full instructions in Notepad? (y/N)'
 if ($open -match '^[yY]') { Start-Process notepad.exe (Join-Path $Root 'docs\profile-prompt.md') }
@@ -307,7 +308,7 @@ Do-Step 1 'Open a job application' 'Greenhouse, Lever, Ashby, Workable, Keka, Wo
 Do-Step 2 'Click "Autofill this page" (bottom right) or press Alt+Shift+F'
 Do-Step 3 'Read the side panel' 'Needs you, To check, You choose. Answer what is left.'
 Do-Step 4 'Click ? in the panel for a 1-minute tour'
-Do-Step 5 'Review everything and click Submit yourself' 'Apply Copilot never submits.'
+Do-Step 5 'Review everything and click Submit yourself' 'LeftBlank never submits.'
 Line ''
 Tag done 'Setup finished.'
 Tag note 'After a "git pull", run setup.bat again and click Reload on the extension.'

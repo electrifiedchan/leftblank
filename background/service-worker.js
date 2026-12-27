@@ -1,4 +1,4 @@
-// Apply Copilot service worker (module).
+// LeftBlank service worker (module).
 // Scans all frames, plans each field from your profile, and fills only empty text
 // fields when you ask. Never clicks, never submits, never touches dropdowns.
 
@@ -66,7 +66,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function friendlyError(e) {
   const m = String((e && e.message) || e || '');
   if (/cannot access|missing host permission|cannot be scripted|extensions gallery|chrome:\/\//i.test(m)) {
-    return 'No access to this page. Click the Apply Copilot toolbar icon while on the page to allow it (Firefox: Settings > Allow access).';
+    return 'No access to this page. Click the LeftBlank toolbar icon while on the page to allow it (Firefox: Settings > Allow access).';
   }
   if (/no tab with id/i.test(m)) return 'That tab is closed.';
   return m || 'Something went wrong.';
@@ -182,7 +182,7 @@ async function learnAnswer(tabId, frameId, acid, value, { viaUse = false, kind =
   const ours = !viaUse && it.done && ['profile', 'saved', 'learned'].includes(it.source) && typeof it.value === 'string';
   if (ours && typed !== it.value.trim()) {
     await updateItem(tabId, frameId, acid, (x) => ({ state: 'check', correction: { from: x.value, to: typed }, reason: '' }));
-    return { ok: false, reason: 'Changed. Tell Apply Copilot why in the side panel (optional).' };
+    return { ok: false, reason: 'Changed. Tell LeftBlank why in the side panel (optional).' };
   }
   const check = checkLearnable({ item: it, value, profile });
   if (!check.ok) return check;

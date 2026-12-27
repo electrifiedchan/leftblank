@@ -1,4 +1,4 @@
-// Apply Copilot skills adder (content script, classic script, every frame).
+// LeftBlank skills adder (content script, classic script, every frame).
 // Runs ONLY when you click "Add skills" in the side panel, and only inside that one
 // skills box. For each skill it types the name, triggers the site's search (Enter in
 // the search box, as Workday needs; untrusted key events never submit a form), waits
