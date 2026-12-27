@@ -11,6 +11,8 @@
     "https://jobs.lever.co/*",
     "https://apply.workable.com/*",
     "https://*.keka.com/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://*.myworkdaysite.com/*",
     "https://integrate.api.nvidia.com/*"
   ],
   "optional_host_permissions": ["https://*/*"],
@@ -25,7 +27,9 @@
         "https://jobs.ashbyhq.com/*",
         "https://jobs.lever.co/*",
         "https://apply.workable.com/*",
-        "https://*.keka.com/*"
+        "https://*.keka.com/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://*.myworkdaysite.com/*"
       ],
       "js": ["content/scanner.js", "content/button.js"],
       "all_frames": true,

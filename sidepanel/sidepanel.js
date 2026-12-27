@@ -1,25 +1,62 @@
-// Side panel: shows the plan or fill result for the active tab.
-// Page text is untrusted, so everything from the page is rendered with textContent.
+// Side panel: plan / fill result for the active tab.
+// Page text is untrusted: everything from the page goes in with textContent.
+// Only static icon strings from shared/icons.js are inserted as HTML.
 
 import { hostOf } from '../shared/scan-view.js';
+import { ICONS, dotMatrix, pixel, setIcon } from '../shared/icons.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE_PREFIX = 'page:';
-const fixedTabId = Number(new URLSearchParams(location.search).get('tabId')) || null; // used by the e2e test
+const fixedTabId = Number(new URLSearchParams(location.search).get('tabId')) || null; // e2e test
 
 const SECTIONS = [
-  { state: 'needs', name: 'Needs you', icon: '▲' },
-  { state: 'failed', name: "Couldn't fill", icon: '✕' },
-  { state: 'check', name: 'To check', icon: '●' },
-  { state: 'choose', name: 'You choose', icon: '○' },
-  { state: 'filled', name: 'Filled', icon: '✓', folded: true },
+  { state: 'needs', name: 'Needs you' },
+  { state: 'failed', name: "Couldn't fill" },
+  { state: 'check', name: 'To check' },
+  { state: 'choose', name: 'You choose' },
+  { state: 'filled', name: 'Filled', folded: true },
+];
+const LEGEND = [
+  ['needs', 'need you'],
+  ['failed', "couldn't fill"],
+  ['check', 'to check'],
+  ['choose', 'you choose'],
+  ['filled', 'filled'],
 ];
 const SOURCE = { profile: 'From your profile', saved: 'Saved answer', learned: 'Learned from you', page: 'Already on the page', you: 'Inserted by you', rule: '' };
 const KIND = { select: 'Dropdown', combo: 'Dropdown', choice: 'Choice', file: 'File' };
+const ATS = [
+  [/greenhouse\.io$/, 'Greenhouse'], [/lever\.co$/, 'Lever'], [/ashbyhq\.com$/, 'Ashby'], [/workable\.com$/, 'Workable'],
+  [/keka\.com$/, 'Keka'], [/myworkday(jobs|site)\.com$/, 'Workday'], [/smartrecruiters\.com$/, 'SmartRecruiters'], [/icims\.com$/, 'iCIMS'],
+];
 
 let tabId = null;
 let current = null;
-let busy = false;
+let busy = null; // 'fill' | 'undo' | 'plan'
+let headTimer = 0;
+let head = -1;
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const atsName = (url) => {
+  const h = hostOf(url);
+  return (ATS.find(([re]) => re.test(h)) || [null, h])[1];
+};
+
+/** "Job Application for Analytics Engineer at Scopely" -> { role, company }. */
+function parseJob(title, url) {
+  const t = String(title || '').replace(/\s+/g, ' ').trim();
+  let m = /^(?:job )?application for (.+?) at (.+)$/i.exec(t);
+  if (m) return { role: m[1], company: m[2] };
+  if (/lever\.co$/.test(hostOf(url)) && (m = /^(.+?) - (.+)$/.exec(t))) return { role: m[2], company: m[1] };
+  if ((m = /^(.+?) (?:@|at) (.+)$/i.exec(t))) return { role: m[1], company: m[2] };
+  if ((m = /^(.+?)\s+[|–—-]\s+(.+)$/.exec(t))) return { role: m[1], company: m[2].replace(/\s*[|–—-].*$/, '') };
+  return { role: t, company: '' };
+}
 
 async function activeTabId() {
   if (fixedTabId) return fixedTabId;
@@ -39,140 +76,257 @@ function setNotice(text, isError = false) {
   n.classList.toggle('error', isError);
 }
 
-function countsLine(c) {
-  const p = $('counts');
-  p.replaceChildren();
+function setPill(kind, icon, text) {
+  const p = $('status-pill');
+  p.className = `pill ${kind}`;
+  p.innerHTML = pixel(icon, 11);
+  p.append(el('span', '', text));
+}
+
+function drawMatrix(counts) {
+  const c = counts || {};
   const parts = [
-    [c.needs, 'need you'],
-    [c.failed, "couldn't fill"],
-    [c.check, 'to check'],
-    [c.choose, 'you choose'],
-    [c.filled, 'filled'],
-  ].filter(([n], i) => n || i === 0 || i === 4);
-  parts.forEach(([n, word], i) => {
-    if (i) p.append(' · ');
-    const b = document.createElement('b');
-    b.textContent = String(n);
-    p.append(b, ` ${word}`);
-  });
+    { state: 'filled', n: c.filled || 0 }, { state: 'check', n: c.check || 0 }, { state: 'needs', n: c.needs || 0 },
+    { state: 'failed', n: c.failed || 0 }, { state: 'choose', n: c.choose || 0 },
+  ];
+  const showParts = current && current.ok && current.filledAt ? parts : [];
+  $('matrix').innerHTML = dotMatrix(showParts, { cols: 64, rows: 5, head });
+}
+
+function startHead() {
+  stopHead();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  head = 0;
+  headTimer = setInterval(() => {
+    head = (head + 2) % 64;
+    drawMatrix(current && current.plan && current.plan.counts);
+  }, 45);
+}
+function stopHead() {
+  clearInterval(headTimer);
+  head = -1;
+}
+
+function renderRun(rec) {
+  const counts = rec && rec.plan ? rec.plan.counts : null;
+  const items = rec && rec.plan ? rec.plan.items : [];
+  const done = items.filter((i) => i.state === 'filled' || i.state === 'check').length;
+  $('counter').replaceChildren();
+  if (items.length) $('counter').append(el('b', '', String(done)), `/${items.length}`);
+
+  if (!rec) {
+    $('job-company').textContent = '';
+    $('page-title').textContent = 'Ready when you are';
+    setPill('', 'pending', 'Waiting for a form');
+    $('log').textContent = '';
+  } else if (!rec.ok) {
+    $('job-company').textContent = '';
+    $('page-title').textContent = 'Could not read this page';
+    setPill('bad', 'failed', 'No access');
+    $('log').textContent = '';
+  } else {
+    const { role, company } = parseJob(rec.title, rec.url);
+    const mode = rec.plan.workMode ? (rec.plan.workMode === 'remote' ? 'Remote' : 'On-site') : '';
+    $('job-company').textContent = [company, atsName(rec.url), mode].filter(Boolean).join(' · ');
+    $('page-title').textContent = role || hostOf(rec.url) || 'Untitled page';
+    const left = (counts.needs || 0) + (counts.failed || 0);
+    if (busy === 'fill') setPill('busy', 'check', 'Filling…');
+    else if (!rec.filledAt) setPill('', 'pending', `Preview · ${items.length} questions`);
+    else if (left) setPill('todo', 'needs', `${left} left for you`);
+    else setPill('ok', 'filled', 'Ready to review');
+    const log = $('log');
+    log.replaceChildren();
+    if (rec.filledAt) {
+      const typed = items.filter((i) => i.done).length;
+      const kept = items.filter((i) => i.source === 'page').length;
+      log.append(el('b', '', new Date(rec.filledAt).toLocaleTimeString([], { hour12: false })), `  filled ${typed} · kept ${kept} site value${kept === 1 ? '' : 's'} · nothing submitted`);
+    } else {
+      log.append(el('b', '', new Date(rec.scannedAt).toLocaleTimeString([], { hour12: false })), `  read ${items.length} questions · nothing filled yet`);
+    }
+  }
+  drawMatrix(counts);
+
+  const legend = $('counts');
+  legend.replaceChildren();
+  if (counts && items.length) {
+    for (const [state, word] of LEGEND) {
+      if (!counts[state] && state !== 'needs' && state !== 'filled') continue;
+      const b = el('button');
+      b.type = 'button';
+      b.innerHTML = pixel(state, 11);
+      b.style.color = `var(--${state})`;
+      const n = el('b', '', String(counts[state] || 0));
+      const w = el('span', '', ` ${word}`);
+      w.style.color = 'var(--muted)';
+      b.append(n, w);
+      b.addEventListener('click', () => {
+        const sec = document.querySelector(`.group[data-state="${state}"]`);
+        if (!sec) return;
+        if (sec.tagName === 'DETAILS') sec.open = true;
+        sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+      legend.append(b);
+    }
+  }
 }
 
 function render(rec) {
   current = rec;
+  renderRun(rec);
   const lists = $('lists');
   lists.replaceChildren();
   $('stale').hidden = !(rec && rec.stale);
-  $('undo').disabled = !(rec && rec.ok && rec.filledAt);
-  $('counts').replaceChildren();
+  $('undo').disabled = !!busy || !(rec && rec.ok && rec.filledAt);
 
   if (!rec) {
-    $('page-title').textContent = 'Apply Copilot';
-    $('page-host').textContent = '';
     setNotice('');
-    lists.append(Object.assign(document.createElement('p'), { className: 'empty', textContent: 'Open a job application, then click "Fill this page". Only empty text fields are filled. You review and submit.' }));
+    lists.append(emptyState('Open a job application', 'Then click "Fill this page" or press Alt+Shift+F. Only empty text fields are filled. You review and submit.'));
     return;
   }
   if (!rec.ok) {
-    $('page-title').textContent = 'Could not read this page';
-    $('page-host').textContent = '';
     setNotice(rec.error || 'Something went wrong.', true);
     return;
   }
-
-  $('page-title').textContent = rec.title || hostOf(rec.url) || 'Untitled page';
-  $('page-host').textContent = [hostOf(rec.url), rec.plan.workMode && (rec.plan.workMode === 'remote' ? 'remote job' : 'on-site job')].filter(Boolean).join(' · ');
-  setNotice(rec.plan.hasProfile ? '' : 'No profile yet. Import one in Options to fill fields. Until then this is a list of the questions on the page.');
-  countsLine(rec.plan.counts);
-
+  setNotice(rec.plan.hasProfile ? '' : 'No profile yet. Import one in Options to fill fields. Until then this lists the questions on the page.');
   if (!rec.plan.items.length) {
-    lists.append(Object.assign(document.createElement('p'), { className: 'empty', textContent: 'No form fields found. If the form is behind an "Apply" button, open it and scan again.' }));
+    lists.append(emptyState('No form fields here', 'If the form is behind an "Apply" button, open it and scan again.'));
     return;
   }
-
   for (const sec of SECTIONS) {
     const items = rec.plan.items.filter((i) => i.state === sec.state);
     if (!items.length) continue;
-    const el = sec.folded ? document.createElement('details') : document.createElement('section');
-    el.className = 'group';
-    el.dataset.state = sec.state;
-    const h2 = $('section-tpl').content.querySelector('h2').cloneNode(true);
-    h2.querySelector('.icon').textContent = sec.icon;
-    h2.querySelector('.name').textContent = sec.name;
-    h2.querySelector('.count').textContent = `(${items.length})`;
+    const box = document.createElement(sec.folded ? 'details' : 'section');
+    box.className = 'group';
+    box.dataset.state = sec.state;
+    const h = el('h2', 'group-head');
+    h.innerHTML = pixel(sec.state, 12);
+    h.append(el('span', 'name', sec.name), el('span', 'count', String(items.length)));
     if (sec.folded) {
-      const summary = document.createElement('summary');
-      summary.append(h2);
-      el.append(summary);
-    } else el.append(h2);
-    const ol = document.createElement('ol');
-    ol.className = 'rows';
+      const chev = el('span', 'chev');
+      chev.innerHTML = ICONS.chevron;
+      h.append(chev);
+      const s = document.createElement('summary');
+      s.append(h);
+      box.append(s);
+    } else box.append(h);
+    const ol = el('ol', 'rows');
     for (const it of items) ol.append(renderRow(it));
-    el.append(ol);
-    lists.append(el);
+    box.append(ol);
+    lists.append(box);
   }
+}
+
+function emptyState(title, text) {
+  const d = el('div', 'empty');
+  const tiles = el('div', 'tiles');
+  for (const t of ['G', '', 'W']) tiles.append(el('span', 'tile', t)); // Greenhouse · us · Workday
+  tiles.children[1].innerHTML = ICONS.bolt;
+  d.append(tiles, el('b', '', title), el('span', '', text));
+  return d;
 }
 
 function renderRow(it) {
   const li = $('row-tpl').content.firstElementChild.cloneNode(true);
   li.dataset.state = it.state;
+  li.querySelector('.state').innerHTML = pixel(it.state, 12);
+  const label = (it.label || '(no label found)').replace(/\s*\*\s*$/, '');
   const q = li.querySelector('.q');
-  q.textContent = (it.label || '(no label found)').replace(/\s*\*\s*$/, '');
-  if (it.required) q.append(' ', Object.assign(document.createElement('span'), { className: 'req', textContent: 'required' }));
+  q.textContent = label;
+  if (it.required) q.append(el('span', 'req', 'Required'));
 
   const v = li.querySelector('.v');
-  const kind = KIND[it.kind];
-  if (it.state === 'choose') {
+  if (it.state === 'choose' && !it.value) {
     v.classList.add('hint');
-    v.textContent = [kind, it.hint && (it.source === 'rule' ? it.hint : `Hint: ${it.hint}`)].filter(Boolean).join(' · ');
+    const kind = KIND[it.kind];
+    if (it.hint && it.source !== 'rule' && !it.skills) {
+      v.append(`${kind || 'Hint'} · `, el('span', 'pick', it.hint));
+    } else v.textContent = [kind, it.hint].filter(Boolean).join(' · ');
   } else if (it.value) v.textContent = it.value;
   else if (it.hint) {
     v.classList.add('hint');
     v.textContent = it.hint;
   }
-
   li.querySelector('.why').textContent = [SOURCE[it.source], it.reason].filter(Boolean).join(' · ');
 
-  const copyText = it.value || (it.state === 'choose' && it.source !== 'rule' ? it.hint : '') || '';
+  const copyText = it.value || (it.state === 'choose' && it.source !== 'rule' && !it.skills ? it.hint : '') || '';
   const copy = li.querySelector('.act-copy');
+  copy.innerHTML = ICONS.copy;
+  copy.setAttribute('aria-label', `Copy value for ${label}`);
   if (copyText) {
     copy.hidden = false;
-    copy.setAttribute('aria-label', `Copy value for ${q.textContent}`);
     copy.addEventListener('click', async () => {
       await navigator.clipboard.writeText(copyText).catch(() => {});
+      copy.innerHTML = ICONS.copied;
+      copy.classList.add('ok');
       announce('Copied.');
+      setTimeout(() => {
+        copy.innerHTML = ICONS.copy;
+        copy.classList.remove('ok');
+      }, 1200);
     });
   }
-
   const show = li.querySelector('.act-show');
-  show.setAttribute('aria-label', `Show "${q.textContent}" on the page`);
+  show.innerHTML = ICONS.locate;
+  show.setAttribute('aria-label', `Show "${label}" on the page`);
   show.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'locate-field', tabId, frameId: it.frameId, acid: it.acid }).catch(() => {}));
 
-  if (it.suggestion) {
-    const s = li.querySelector('.suggestion');
-    s.hidden = false;
-    s.querySelector('.s-label').textContent = it.suggestion.kind === 'essay' ? `Saved essay: ${it.suggestion.question}` : `Similar saved question: ${it.suggestion.question}`;
-    const t = s.querySelector('.s-text');
-    t.textContent = it.suggestion.answer;
-    if (it.suggestion.answer.length > 240) {
-      t.classList.add('clamped');
-      const more = s.querySelector('.s-more');
-      more.hidden = false;
-      more.addEventListener('click', () => {
-        const c = t.classList.toggle('clamped');
-        more.textContent = c ? 'Show all' : 'Show less';
-      });
-    }
-    const use = li.querySelector('.act-use');
-    use.hidden = false;
-    use.setAttribute('aria-label', `Use the saved answer for ${q.textContent}`);
-    use.addEventListener('click', async () => {
-      use.disabled = true;
-      const r = await chrome.runtime.sendMessage({ type: 'use-value', tabId, frameId: it.frameId, acid: it.acid, value: it.suggestion.answer }).catch(() => null);
-      announce(r && r.ok ? `Inserted${r.learned ? ' and saved for this question' : ''}. Read it before you submit.` : (r && r.reason) || 'Could not insert it.');
-      use.disabled = false;
+  if (it.skills || it.progress) renderSkills(li, it, label);
+  if (it.suggestion) renderSuggestion(li, it, label);
+  return li;
+}
+
+function renderSkills(li, it, label) {
+  const box = li.querySelector('.skills-run');
+  box.hidden = false;
+  const go = li.querySelector('.act-skills');
+  const stop = li.querySelector('.act-stop');
+  const p = it.progress;
+  if (p && p.running) {
+    li.querySelector('.mini-matrix').innerHTML = dotMatrix([{ state: 'filled', n: p.done }], { cols: 48, rows: 3, total: p.total, head: Math.round((p.done / Math.max(1, p.total)) * 48) });
+    li.querySelector('.skills-line').textContent = `adding ${Math.min(p.done + 1, p.total)}/${p.total}  ${p.current}`;
+    go.hidden = true;
+    stop.hidden = false;
+    stop.onclick = () => chrome.runtime.sendMessage({ type: 'stop-skills', tabId, frameId: it.frameId }).catch(() => {});
+    return;
+  }
+  const r = it.skillsResult;
+  if (r) li.querySelector('.mini-matrix').innerHTML = dotMatrix([{ state: 'filled', n: r.added.length + r.already.length }, { state: 'needs', n: r.missing.length + r.failed.length }], { cols: 48, rows: 3 });
+  go.hidden = false;
+  setIcon(go, 'insert', r ? 'Add again' : `Add ${it.skillCount || ''} skills`.replace('  ', ' '));
+  go.setAttribute('aria-label', `Add your skills to "${label}"`);
+  go.onclick = async () => {
+    go.disabled = true;
+    announce('Adding skills. Click anywhere on the page to stop.');
+    const res = await chrome.runtime.sendMessage({ type: 'add-skills', tabId, frameId: it.frameId, acid: it.acid }).catch(() => null);
+    announce(res && res.ok ? `Added ${res.added.length} skills.${res.missing.length ? ` ${res.missing.length} not in this site's list.` : ''}` : (res && res.error) || 'Could not add skills.');
+  };
+}
+
+function renderSuggestion(li, it, label) {
+  const s = li.querySelector('.suggestion');
+  s.hidden = false;
+  s.querySelector('.s-label').textContent = it.suggestion.kind === 'essay' ? `Saved essay · ${it.suggestion.question}` : `Similar saved question · ${it.suggestion.question}`;
+  const t = s.querySelector('.s-text');
+  t.textContent = it.suggestion.answer;
+  if (it.suggestion.answer.length > 240) {
+    t.classList.add('clamped');
+    const more = s.querySelector('.s-more');
+    more.hidden = false;
+    more.addEventListener('click', () => {
+      const c = t.classList.toggle('clamped');
+      more.textContent = c ? 'Show all' : 'Show less';
     });
   }
-  return li;
+  const use = li.querySelector('.act-use');
+  use.hidden = false;
+  setIcon(use, 'insert', 'Use');
+  use.setAttribute('aria-label', `Use the saved answer for ${label}`);
+  use.addEventListener('click', async () => {
+    use.disabled = true;
+    const r = await chrome.runtime.sendMessage({ type: 'use-value', tabId, frameId: it.frameId, acid: it.acid, value: it.suggestion.answer }).catch(() => null);
+    announce(r && r.ok ? `Inserted${r.learned ? ' and saved for this question' : ''}. Read it before you submit.` : (r && r.reason) || 'Could not insert it.');
+    use.disabled = false;
+  });
 }
 
 async function load() {
@@ -187,12 +341,17 @@ async function run(type) {
   if (busy) return;
   if (tabId == null) tabId = await activeTabId();
   if (tabId == null) return;
-  busy = true;
+  busy = type === 'fill-tab' ? 'fill' : type === 'undo-tab' ? 'undo' : 'plan';
   $('fill').disabled = true;
   $('undo').disabled = true;
-  announce(type === 'fill-tab' ? 'Filling…' : type === 'undo-tab' ? 'Undoing…' : 'Reading the page…');
+  $('fill').querySelector('.btn-label').textContent = busy === 'fill' ? 'Filling…' : busy === 'undo' ? 'Undoing…' : 'Reading…';
+  if (current) renderRun(current);
+  startHead();
+  announce(busy === 'fill' ? 'Filling…' : busy === 'undo' ? 'Undoing…' : 'Reading the page…');
   try {
     const rec = await chrome.runtime.sendMessage({ type, tabId });
+    busy = null;
+    stopHead();
     render(rec);
     if (rec && rec.ok) {
       const c = rec.plan.counts;
@@ -203,23 +362,32 @@ async function run(type) {
   } catch (e) {
     setNotice(String((e && e.message) || e), true);
   } finally {
-    busy = false;
+    busy = null;
+    stopHead();
     $('fill').disabled = false;
+    $('fill').querySelector('.btn-label').textContent = 'Fill this page';
     $('undo').disabled = !(current && current.ok && current.filledAt);
+    drawMatrix(current && current.plan && current.plan.counts);
   }
 }
 
+setIcon($('options'), 'settings');
+setIcon($('undo'), 'undo', 'Undo');
 $('fill').addEventListener('click', () => run('fill-tab'));
 $('undo').addEventListener('click', () => run('undo-tab'));
 $('rescan').addEventListener('click', () => run('plan-tab'));
-$('options').addEventListener('click', (e) => {
-  e.preventDefault();
-  chrome.runtime.openOptionsPage();
-});
+$('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
 chrome.storage.session.onChanged.addListener((changes) => {
   const k = PAGE_PREFIX + tabId;
-  if (k in changes && !busy) render(changes[k].newValue || null);
+  if (!(k in changes) || busy) return;
+  // Keep open sections open while progress updates stream in.
+  const open = document.querySelector('details.group[data-state="filled"]')?.open;
+  const y = window.scrollY;
+  render(changes[k].newValue || null);
+  const d = document.querySelector('details.group[data-state="filled"]');
+  if (d && open) d.open = true;
+  window.scrollTo(0, y);
 });
 if (!fixedTabId) {
   chrome.tabs.onActivated.addListener(() => load());

@@ -7,7 +7,7 @@
 
   // Top frame only, plus Greenhouse forms embedded on a company site (where the top
   // page has no Apply Copilot button of its own).
-  const ATS_HOST = /(^|\.)greenhouse\.io$|^jobs\.ashbyhq\.com$|^jobs\.lever\.co$|^apply\.workable\.com$|(^|\.)keka\.com$/;
+  const ATS_HOST = /(^|\.)greenhouse\.io$|^jobs\.ashbyhq\.com$|^jobs\.lever\.co$|^apply\.workable\.com$|(^|\.)keka\.com$|(^|\.)myworkday(jobs|site)\.com$/;
   const ancestors = location.ancestorOrigins ? [...location.ancestorOrigins] : [];
   const topHost = (() => {
     try {

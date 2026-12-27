@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture: skills boxes</title>
+  <style>
+    body { font: 14px system-ui; padding: 20px; }
+    .pill { display: inline-block; padding: 2px 8px; margin: 2px; border: 1px solid #999; border-radius: 12px; }
+    .popup { position: absolute; background: #fff; border: 1px solid #ccc; min-width: 220px; }
+    .popup div { padding: 4px 8px; cursor: pointer; }
+    section { margin-bottom: 40px; }
+  </style>
+</head>
+<body>
+  <h1>Data Intern</h1>
+  <form id="app">
+    <!-- A: Workday-style. Type, press Enter to search, results appear in a popup in <body>
+         after a "Loading..." row; clicking a result adds a pill and RE-RENDERS the input. -->
+    <section>
+      <div data-automation-id="formField-skills">
+        <label for="wd-skills">Skills</label>
+        <div data-automation-id="multiSelectContainer" id="wd-box">
+          <ul data-automation-id="selectedItemList" id="wd-pills"></ul>
+          <span id="wd-slot"><input id="wd-skills" data-automation-id="searchBox" placeholder="Type to Add Skills"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- B: react-select-style combobox. Options filter while typing (no Enter). -->
+    <section>
+      <label id="rs-label">Technical skills</label>
+      <div class="select__control" id="rs-box">
+        <div id="rs-values"></div>
+        <input id="rs-input" role="combobox" aria-autocomplete="list" aria-labelledby="rs-label" class="select__input">
+      </div>
+    </section>
+
+    <!-- C: free-text tag box. Enter turns the text into a tag; there is no list. -->
+    <section>
+      <label for="tag-input">Key skills</label>
+      <div class="tags-input" id="tag-box"><span id="tag-list"></span><input id="tag-input"></div>
+    </section>
+
+    <label for="other">Other notes</label>
+    <input id="other" name="other">
+    <button type="submit" id="submit-btn">Submit application</button>
+  </form>
+
+  <script>
+    window.__submitted = 0;
+    document.getElementById('app').addEventListener('submit', (e) => { e.preventDefault(); window.__submitted++; });
+    document.getElementById('submit-btn').addEventListener('click', () => { window.__submitClicks = (window.__submitClicks || 0) + 1; });
+
+    // The site's own skill list (Workday's taxonomy). ByteTrack, Murf and YOLO26-pose are missing,
+    // "React" also has look-alikes that must NOT be picked.
+    const TAXONOMY = ['Python', 'Python (Programming Language)', 'YOLOv8', 'OpenCV', 'MediaPipe', 'faster-whisper', 'LiveKit', 'Deepgram', 'Gemini', 'Groq', 'Ollama', 'NVIDIA Nemotron', 'FastAPI', 'Next.js', 'React', 'React Native', 'React.js', 'Node.js', 'Express', 'Express.js', 'SQLite', 'Docker', 'Docker Compose', 'Kubernetes'];
+    const search = (q) => TAXONOMY.filter((t) => t.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+
+    // ---- A: Workday-style ----
+    let popup = null;
+    const closePopup = () => { if (popup) { popup.remove(); popup = null; } };
+    function renderWdInput() {
+      const slot = document.getElementById('wd-slot');
+      slot.innerHTML = '<input id="wd-skills" data-automation-id="searchBox" placeholder="Type to Add Skills">';
+      wireWd(slot.firstElementChild);
+    }
+    function wireWd(input) {
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault(); // Workday's search box never submits
+        const q = input.value.trim();
+        if (!q) return;
+        closePopup();
+        popup = document.createElement('div');
+        popup.className = 'popup';
+        popup.setAttribute('role', 'listbox');
+        popup.innerHTML = '<div role="option">Loading...</div>';
+        const r = input.getBoundingClientRect();
+        Object.assign(popup.style, { left: r.left + 'px', top: r.bottom + window.scrollY + 'px' });
+        document.body.appendChild(popup);
+        setTimeout(() => {
+          if (!popup) return;
+          const hits = search(q);
+          popup.innerHTML = hits.length ? '' : '<div role="option">No Items.</div>';
+          for (const h of hits) {
+            const row = document.createElement('div');
+            row.setAttribute('data-automation-id', 'menuItem');
+            row.innerHTML = '<input type="checkbox" tabindex="-1"> <span data-automation-id="promptOption"></span>';
+            row.querySelector('span').textContent = h;
+            row.querySelector('span').setAttribute('data-automation-label', h);
+            row.addEventListener('click', () => {
+              const li = document.createElement('li');
+              li.setAttribute('data-automation-id', 'selectedItem');
+              li.className = 'pill';
+              li.innerHTML = '<span data-automation-id="promptOption"></span> ×';
+              li.firstElementChild.textContent = h;
+              li.firstElementChild.setAttribute('data-automation-label', h);
+              document.getElementById('wd-pills').appendChild(li);
+              closePopup();
+              renderWdInput(); // Workday re-draws the input after each pick
+            });
+            popup.appendChild(row);
+          }
+        }, 450);
+      });
+    }
+    wireWd(document.getElementById('wd-skills'));
+
+    // ---- B: react-select-style ----
+    const rsInput = document.getElementById('rs-input');
+    let rsMenu = null;
+    rsInput.addEventListener('input', () => {
+      if (rsMenu) { rsMenu.remove(); rsMenu = null; }
+      const q = rsInput.value.trim();
+      if (!q) return;
+      rsMenu = document.createElement('div');
+      rsMenu.className = 'popup select__menu';
+      rsMenu.setAttribute('role', 'listbox');
+      for (const h of search(q)) {
+        const o = document.createElement('div');
+        o.className = 'select__option';
+        o.setAttribute('role', 'option');
+        o.textContent = h;
+        o.addEventListener('mousedown', (e) => e.preventDefault());
+        o.addEventListener('click', () => {
+          const v = document.createElement('div');
+          v.className = 'select__multi-value pill';
+          v.textContent = h;
+          document.getElementById('rs-values').appendChild(v);
+          rsInput.value = '';
+          rsMenu.remove();
+          rsMenu = null;
+        });
+        rsMenu.appendChild(o);
+      }
+      document.getElementById('rs-box').appendChild(rsMenu);
+    });
+
+    // ---- C: free-text tags ----
+    const tagInput = document.getElementById('tag-input');
+    tagInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const v = tagInput.value.trim();
+      if (!v) return;
+      const t = document.createElement('span');
+      t.className = 'tag pill';
+      t.textContent = v;
+      document.getElementById('tag-list').appendChild(t);
+      tagInput.value = '';
+    });
+  </script>
+</body>
+</html>

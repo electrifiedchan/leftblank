@@ -83,6 +83,7 @@ try {
     if (u.protocol === 'chrome-extension:' || u.hostname === 'integrate.api.nvidia.com') return route.continue();
     if (u.hostname === 'jobs.lever.co') return route.fulfill({ path: path.join(FIX, 'm1-form.html'), contentType: 'text/html' });
     if (u.hostname === 'job-boards.greenhouse.io' && u.pathname.startsWith('/embed/job_app')) return route.fulfill({ path: path.join(FIX, 'm1-frame.html'), contentType: 'text/html' });
+    if (u.hostname.endsWith('.myworkdayjobs.com')) return route.fulfill({ path: path.join(FIX, 'skills.html'), contentType: 'text/html' });
     return route.abort();
   });
 
@@ -201,7 +202,7 @@ try {
   check('panel counts line', /need you/.test(await panel.locator('#counts').textContent()), await panel.locator('#counts').textContent());
   check('"Page changed" banner hidden when the page has not changed', !(await panel.locator('#stale').isVisible()));
   check('"Filled" is folded by default', (await panel.locator('details.group[data-state=filled]').getAttribute('open')) === null);
-  check('country row shows the hint', /Dropdown · Hint: India/.test(await panel.locator('.row[data-state=choose]', { hasText: 'Country' }).locator('.v').textContent()));
+  check('country row shows the hint', /Dropdown · India/.test(await panel.locator('.row[data-state=choose]', { hasText: 'Country' }).locator('.v').textContent()));
 
   const essayRow = panel.locator('.row', { hasText: 'Why do you want to join us?' });
   await essayRow.locator('.act-use').click();

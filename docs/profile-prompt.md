@@ -26,6 +26,7 @@ Shape (keep every key; dates as YYYY-MM-DD; numbers as text):
   "links": { "linkedin", "github", "portfolio", "other": [] },
   "education": [ { "school", "degree", "field", "startYear", "endYear", "grade", "gradeScale" } ],
   "experience": [ { "title", "company", "location", "start": "YYYY-MM", "end": "YYYY-MM", "current": false, "description" } ],
+  "skills": [ "short skill names exactly as I list them, most important first" ],
   "projects": [ { "name", "summary", "repo", "demo", "keywords": [] } ],
   "availability": { "startDate", "startDateText", "duration", "noticePeriod", "workMode", "willingToRelocate", "preferredLocations": [] },
   "workAuthorization": { "citizenship", "authorizedCountries": [], "needsSponsorship" },

@@ -5,7 +5,7 @@
 import { nimStatus, testKey } from './nim.js';
 import { mergeFrameResults } from '../shared/scan-view.js';
 import { buildPlan, countStates } from '../shared/plan.js';
-import { STORAGE_KEY_PROFILE } from '../shared/profile.js';
+import { STORAGE_KEY_PROFILE, findBlockedTerm } from '../shared/profile.js';
 import { STORAGE_KEY_LEARNED, checkLearnable, revertLearned, upsertLearned } from '../shared/learn.js';
 import { STORAGE_KEY_SETTINGS } from '../shared/nim-config.js';
 import { hostOf } from '../shared/scan-view.js';
@@ -14,7 +14,7 @@ const PAGE_PREFIX = 'page:';
 const UNDO_PREFIX = 'unlearn:';
 const EXT_ORIGIN = chrome.runtime.getURL('');
 const SETTLE_MS = 700;
-const CONTENT_FILES = ['content/scanner.js', 'content/filler.js', 'content/learner.js'];
+const CONTENT_FILES = ['content/scanner.js', 'content/filler.js', 'content/learner.js', 'content/skills.js'];
 const TEXT_KINDS = new Set(['text', 'number', 'date', 'textarea']);
 
 // Profile and NIM key live in storage.local. Keep that area away from content scripts.
@@ -273,6 +273,76 @@ async function useValue(tabId, frameId, acid, value) {
   return res;
 }
 
+// ---- Skills boxes ----
+
+// Record updates for one tab run one at a time, so a late progress message can't undo a result.
+const tabQueues = new Map();
+function updateItem(tabId, frameId, acid, patch) {
+  const prev = tabQueues.get(tabId) || Promise.resolve();
+  const next = prev.then(async () => {
+    const rec = await getRecord(tabId);
+    const it = rec && rec.plan && rec.plan.items.find((i) => i.frameId === frameId && String(i.acid) === String(acid));
+    if (!it) return null;
+    const p = typeof patch === 'function' ? patch(it) : patch;
+    if (!p) return it;
+    Object.assign(it, p);
+    rec.plan.counts = countStates(rec.plan.items);
+    await saveRecord(tabId, rec);
+    return it;
+  });
+  tabQueues.set(tabId, next.catch(() => {}));
+  return next;
+}
+
+async function addSkills(tabId, frameId, acid) {
+  const profile = await loadProfile();
+  const blocked = (profile && profile.rules && profile.rules.blockedTerms) || [];
+  const skills = ((profile && profile.skills) || []).filter((s) => !findBlockedTerm(s, blocked));
+  if (!skills.length) return { ok: false, error: 'No skills in your profile.' };
+  await updateItem(tabId, frameId, acid, { progress: { done: 0, total: skills.length, current: skills[0], running: true } });
+  let res;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: ['content/skills.js'] });
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] },
+      func: (id, list) =>
+        globalThis.ApplyCopilotSkills.add(id, list, {
+          onProgress: (p) => chrome.runtime.sendMessage({ type: 'skills-progress', acid: id, ...p }).catch(() => {}),
+        }),
+      args: [String(acid), skills],
+    });
+    res = (r && r.result) || { error: 'No answer from the page.' };
+  } catch (e) {
+    res = { error: friendlyError(e) };
+  }
+  if (res.error) {
+    await updateItem(tabId, frameId, acid, { progress: null, reason: res.error });
+    return { ok: false, error: res.error };
+  }
+  const n = res.added.length + res.already.length;
+  const parts = [
+    res.missing.length && `Not in this site's list: ${res.missing.join(', ')}`,
+    res.failed.length && `Could not add: ${res.failed.join(', ')}`,
+    res.stopped && res.reason,
+  ].filter(Boolean);
+  await updateItem(tabId, frameId, acid, {
+    state: res.missing.length || res.failed.length || res.stopped ? 'check' : 'filled',
+    value: [...res.already, ...res.added].join(', '),
+    reason: [`${n} of ${skills.length} skills in the box.`, ...parts].join(' '),
+    source: 'profile',
+    progress: null,
+    skillsResult: res,
+  });
+  return { ok: true, ...res };
+}
+
+async function stopSkills(tabId, frameId) {
+  const [r] = await chrome.scripting
+    .executeScript({ target: { tabId, frameIds: [frameId] }, func: () => (globalThis.ApplyCopilotSkills ? globalThis.ApplyCopilotSkills.stop() : false) })
+    .catch(() => [null]);
+  return { ok: !!(r && r.result) };
+}
+
 async function locateField(tabId, frameId, acid) {
   if (!Number.isInteger(tabId) || !Number.isInteger(frameId)) return false;
   const [r] = await chrome.scripting.executeScript({
@@ -289,6 +359,17 @@ const fromContentScript = (sender) => !!(sender.tab && Number.isInteger(sender.t
 const HANDLERS = {
   // Floating button on a page.
   'fill-page': { allow: fromContentScript, run: (msg, sender) => fillTab(sender.tab.id, sender.frameId) },
+  'skills-progress': {
+    allow: fromContentScript,
+    run: (msg, sender) =>
+      updateItem(sender.tab.id, sender.frameId, msg.acid, (it) =>
+        it.progress && it.progress.running
+          ? { progress: { done: Number(msg.done) || 0, total: Number(msg.total) || 0, current: String(msg.current || '').slice(0, 80), running: msg.done < msg.total } }
+          : null
+      ).then(() => ({ ok: true })),
+  },
+  'add-skills': { allow: fromExtensionPage, run: (msg) => addSkills(msg.tabId, msg.frameId, msg.acid) },
+  'stop-skills': { allow: fromExtensionPage, run: (msg) => stopSkills(msg.tabId, msg.frameId) },
   'learn-answer': { allow: fromContentScript, run: (msg, sender) => learnAnswer(sender.tab.id, sender.frameId, msg.acid, String(msg.value ?? '').slice(0, 6000)) },
   'unlearn-answer': { allow: (s) => fromContentScript(s) || fromExtensionPage(s), run: (msg) => unlearnAnswer(String(msg.id || '')) },
   // Side panel and options page.
@@ -322,4 +403,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // Test hook for the e2e smoke test (service worker console only; not reachable from pages).
-globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer };
+globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills };

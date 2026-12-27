@@ -50,6 +50,8 @@
     }
   ],
 
+  "skills": ["Python", "React", "Node.js", "Next.js", "Docker", "Tailwind CSS", "Figma"],
+
   "projects": [
     {
       "name": "Example Project",

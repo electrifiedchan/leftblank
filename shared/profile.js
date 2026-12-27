@@ -9,7 +9,8 @@ export const MAX_AI_CONTEXT = 40_000;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TOP_KEYS = ['schema', 'personal', 'links', 'education', 'experience', 'projects', 'availability', 'workAuthorization', 'compensation', 'eeo', 'answers', 'rules', 'resumes', 'aiContext'];
+const TOP_KEYS = ['schema', 'personal', 'links', 'education', 'experience', 'projects', 'skills', 'availability', 'workAuthorization', 'compensation', 'eeo', 'answers', 'rules', 'resumes', 'aiContext'];
+export const MAX_SKILLS = 60;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStrOrNull = (v) => v === null || v === undefined || typeof v === 'string';
@@ -65,7 +66,7 @@ export function validateProfile(input) {
     if (p[k] === undefined || p[k] === null) p[k] = {};
     else if (!isObj(p[k])) errors.push(`"${k}" must be an object.`);
   }
-  for (const k of ['education', 'experience', 'projects', 'answers', 'resumes']) {
+  for (const k of ['education', 'experience', 'projects', 'skills', 'answers', 'resumes']) {
     if (p[k] === undefined || p[k] === null) p[k] = [];
     else if (!Array.isArray(p[k])) errors.push(`"${k}" must be a list.`);
   }
@@ -80,6 +81,16 @@ export function validateProfile(input) {
   if (p.availability.startDate && !ISO_DATE_RE.test(p.availability.startDate)) errors.push('availability.startDate must be YYYY-MM-DD.');
 
   p.answers = cleanAnswers(p.answers, warnings);
+
+  if (p.skills.some((s) => typeof s !== 'string')) errors.push('skills must be a list of text.');
+  else {
+    const seen = new Set();
+    p.skills = p.skills.map((s) => s.trim()).filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
+    if (p.skills.length > MAX_SKILLS) {
+      warnings.push(`Only the first ${MAX_SKILLS} skills are kept.`);
+      p.skills = p.skills.slice(0, MAX_SKILLS);
+    }
+  }
 
   const rules = p.rules;
   for (const k of ['blockedTerms', 'neverFill']) {
@@ -143,6 +154,7 @@ export function summarize(p) {
     education: p.education.length,
     experience: p.experience.length,
     projects: p.projects.length,
+    skills: (p.skills || []).length,
     answers: p.answers.length,
     blockedTerms: p.rules.blockedTerms.length,
     hasAiContext: !!(p.aiContext && p.aiContext.trim()),
