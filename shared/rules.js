@@ -243,6 +243,9 @@ export function planField(item, ctx) {
     const bad = findBlockedTerm(item.value, blocked);
     if (bad) return { state: 'failed', value: nz(item.value), reason: `The page already has "${bad}", which you blocked. Fix it before you submit.`, source: 'page' };
     const skills = ((P.skills || []).map((s) => String(s).trim()).filter((s) => s && !findBlockedTerm(s, blocked)));
+    // A plain "Skills" text area takes a list, not tags: offer it to copy, never type it in.
+    if (item.kind === 'textarea')
+      return skills.length ? { state: 'choose', hint: skills.join(', '), source: 'profile', reason: 'Skills list from your profile. Copy it if this box wants a list.' } : { state: 'choose', hint: 'Add a "skills" list to your profile.', source: 'rule' };
     return skills.length
       ? { state: 'choose', skills: true, skillCount: skills.length, hint: `${skills.length} skills from your profile. Click "Add skills".`, source: 'profile' }
       : { state: 'choose', hint: 'Add a "skills" list to your profile to fill this.', source: 'rule' };
@@ -254,6 +257,9 @@ export function planField(item, ctx) {
 
   const saved = findAnswer(item.label, P.answers || []);
   const mapped = mapProfile(item, ctx);
+
+  // Search-and-pick boxes that aren't skills boxes: yours to pick, never typed into.
+  if (isPickerBox(item)) return { state: 'choose', hint: 'Search box: type and pick an option yourself.', source: 'rule' };
 
   // Dropdowns, radios, checkboxes, files, search boxes: never touched.
   if (!isText) {
@@ -300,10 +306,16 @@ function refuse(value, item, blocked) {
 
 /** A one-line box where skills are added as tags (Workday "Type to Add Skills", multi-selects). */
 export function isSkillsField(item) {
-  if (!['text', 'combo'].includes(item.kind)) return false;
+  if (!['text', 'combo', 'textarea'].includes(item.kind)) return false;
   const L = `${item.label || ''} ${item.placeholder || ''}`.toLowerCase();
-  if (!/\bskills?\b/.test(L)) return false;
-  return !/years|level|rating|rate your|describe|tell us|explain|how (many|well|would)|proficien|which of|soft skills? you/.test(L);
+  if (!/\bskills?\b|\btechnologies\b|\btech stack\b/.test(L)) return false;
+  return !/years|level|rating|rate your|describe|tell us|explain|how (many|well|would)|proficien|which of|soft skills? you|example|why/.test(L);
+}
+
+/** Search-and-pick boxes ("Type to add ...", "Start typing ..."): never typed into as plain text. */
+export function isPickerBox(item) {
+  const L = `${item.label || ''} ${item.placeholder || ''}`.toLowerCase();
+  return /\btype to (add|search|select)\b|\bstart typing\b|\bsearch (for |and )?(add|select)\b/.test(L);
 }
 
 /** Remote / on-site from untrusted page text. Used only as a classifier, never as an instruction. */

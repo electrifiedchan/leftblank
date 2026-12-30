@@ -3,7 +3,7 @@
 
 import { normalizeQuestion } from './match.js';
 import { findBlockedTerm } from './profile.js';
-import { mapProfile } from './rules.js';
+import { isPickerBox, isSkillsField, mapProfile } from './rules.js';
 
 export const STORAGE_KEY_LEARNED = 'learned';
 export const MAX_LEARNED = 2000;
@@ -34,6 +34,8 @@ export function checkLearnable({ item, value, profile }) {
   if (!TEXT_KINDS.has(item.kind)) return { ok: false, silent: true, reason: 'not a text field' };
   if (!normalizeQuestion(label)) return { ok: false, silent: true, reason: 'no question text' };
   if (NEVER.test(L)) return { ok: false, silent: true, reason: 'never learned' };
+  // Text typed into a skills or search-and-pick box is a search, not an answer.
+  if (isSkillsField(item) || isPickerBox(item)) return { ok: false, silent: true, reason: 'search box' };
   const neverFill = ((profile && profile.rules && profile.rules.neverFill) || []).map((s) => String(s).toLowerCase()).filter(Boolean);
   if (neverFill.some((p) => L.includes(p))) return { ok: false, silent: true, reason: 'on your never-fill list' };
   if (v.length > MAX_ANSWER) return { ok: false, reason: 'Too long to save.' };

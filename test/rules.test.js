@@ -167,6 +167,22 @@ test('regression: code names are read as whole words ("schoolName" is not "lname
   assert.notEqual(plan('Hobbies', { id: 'selfname' }).value, 'Asha');
 });
 
+test('regression: skills and search boxes are never treated as text answers', async () => {
+  const { checkLearnable } = await import('../shared/learn.js');
+  const withGit = { ...P, answers: [...P.answers, { question: 'Type to add skills', answer: 'git', kind: 'short' }] };
+  for (const kind of ['text', 'combo', 'textarea']) {
+    const d = planField(f('Type to add skills', { kind, value: 'git' }), { profile: withGit });
+    assert.equal(d.state, 'choose', kind);
+    assert.equal(d.fill, undefined, kind);
+    const empty = planField(f('Type to add skills', { kind }), { profile: withGit });
+    assert.notEqual(empty.value, 'git', `${kind}: a saved "git" is never typed in`);
+  }
+  assert.equal(planField(f('Skills', { kind: 'textarea' }), { profile: P }).hint, P.skills.join(', '));
+  assert.equal(planField(f('Location', { placeholder: 'Start typing to search' }), { profile: P }).state, 'choose');
+  for (const label of ['Type to add skills', 'Skills', 'Search and select your university'])
+    assert.equal(checkLearnable({ item: f(label), value: 'git', profile: P }).ok, false, label);
+});
+
 test('question normalizing and matching', () => {
   assert.equal(normalizeQuestion('What is your notice period? *'), 'notice period');
   assert.equal(findAnswer('Notice Period (required)', [{ question: 'notice period', answer: 'x' }]).match, 'exact');
