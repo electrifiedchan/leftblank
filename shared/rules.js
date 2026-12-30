@@ -197,8 +197,14 @@ export function mapProfile(item, ctx) {
   if (has(L, /percentage|marks/)) return { hint: nz(E.grade) ? `Your profile has a grade of ${E.grade}${E.gradeScale ? ` / ${E.gradeScale}` : ''}, not a percentage.` : 'Not in your profile.', learn: true };
 
   // Experience (jobs only, never projects).
+  // Description first: "Role Description" starts with "Role" and must never get the job title.
+  const DESC = /(job|role|work|position|experience|internship).*(description|responsibilit|summary|duties)|^description\b|responsibilit|what did you do/;
+  if (has(L, DESC)) {
+    if (!nz(X.description)) return null;
+    if (item.kind === 'textarea' || !item.maxLength || item.maxLength >= nz(X.description).length) return { value: nz(X.description) };
+    return { hint: `This box allows ${item.maxLength} characters; your Welldoc description is ${nz(X.description).length}. Save a shorter version here once and it is remembered.`, learn: true };
+  }
   if (has(L, /^(job )?title\b|designation|position held|^role\b/) && !has(L, /applying|this (role|position)/)) return nz(X.title) ? { value: nz(X.title) } : null;
-  if (has(L, /(job|role|work|experience|internship).*(description|responsibilit|summary)|^description\b|responsibilit/) && item.kind === 'textarea') return nz(X.description) ? { value: nz(X.description) } : null;
 
   return null;
 }

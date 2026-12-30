@@ -194,6 +194,18 @@ test('a skills list the site filled is compared with yours, case-insensitively',
   assert.equal(same.state, 'filled');
 });
 
+test('regression: "Role Description" gets the job description, never the title', () => {
+  const desc = P.experience[0].description;
+  for (const label of ['Role Description', 'Role description *', 'Job Description', 'Description', 'Responsibilities', 'Position summary'])
+    assert.equal(plan(label, { kind: 'textarea' }).value, desc, label);
+  assert.equal(plan('Role Description').value, desc, 'text box with no limit');
+  assert.equal(plan('Role').value, P.experience[0].title);
+  assert.equal(plan('Job title').value, P.experience[0].title);
+  const short = plan('Role Description', { maxLength: 20 });
+  assert.equal(short.state, 'needs');
+  assert.match(short.hint, /20 characters/);
+});
+
 test('question normalizing and matching', () => {
   assert.equal(normalizeQuestion('What is your notice period? *'), 'notice period');
   assert.equal(findAnswer('Notice Period (required)', [{ question: 'notice period', answer: 'x' }]).match, 'exact');
