@@ -42,6 +42,18 @@ try {
   const rec = await sw.evaluate((t) => globalThis.__applyCopilot.planTab(t), tabId);
   const boxes = rec.plan.items.filter((i) => i.skills);
   check('three skills boxes found, as "You choose" with Add skills', boxes.length === 3 && boxes.every((b) => b.state === 'choose' && b.skillCount === SKILLS.length), boxes.map((b) => b.label).join(' | '));
+  const listBox = rec.plan.items.find((i) => i.skillList);
+  check('typed list from the site: compared with yours, never changed', listBox && listBox.state === 'check' && listBox.skillList.extra.join() === 'Git,Routing,Coach,Grammar' && listBox.skillList.missing.includes('React') && (await page.inputValue('[id="skillObject.skills"]')) === 'Git, Docker, Python, Routing, Coach, Grammar', listBox && listBox.reason);
+  const refused = await sw.evaluate(([t, a]) => globalThis.__applyCopilot.addSkills(t, 0, a), [tabId, listBox.acid]);
+  check('Add skills refuses a box with a typed list (would wipe it)', !refused.ok && /already has text/.test(refused.error) && (await page.inputValue('[id="skillObject.skills"]')).startsWith('Git, Docker'), refused.error);
+  const rep = await sw.evaluate(([t, a]) => globalThis.__applyCopilot.replaceSkills(t, 0, a), [tabId, listBox.acid]);
+  check('"Replace with my skills" writes your list only when clicked', rep.ok && (await page.inputValue('[id="skillObject.skills"]')) === SKILLS.join(', '));
+  await sw.evaluate((t) => globalThis.__applyCopilot.undoTab(t), tabId);
+  check('Undo fill puts the site\'s list back', (await page.inputValue('[id="skillObject.skills"]')) === 'Git, Docker, Python, Routing, Coach, Grammar');
+  await page.reload();
+  await page.locator('#apply-copilot-root').waitFor();
+  const rec0 = await sw.evaluate((t) => globalThis.__applyCopilot.planTab(t), tabId);
+  boxes.splice(0, boxes.length, ...rec0.plan.items.filter((i) => i.skills));
   check('other fields are not skills boxes', !rec.plan.items.find((i) => i.label === 'Other notes')?.skills);
 
   const pillsOf = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent.replace('×', '').trim()), sel);
@@ -72,6 +84,7 @@ try {
   check('nothing submitted, other fields untouched, search box left empty', state.submitted === 0 && state.clicks === 0 && state.other === '' && state.wd === '', JSON.stringify(state));
   const stored = await sw.evaluate(async (t) => (await chrome.storage.session.get('page:' + t))['page:' + t].plan.items.filter((i) => i.skills), tabId);
   check('panel record shows the result per box', stored.every((b) => !b.progress && /skills in the box/.test(b.reason || '')), stored.map((b) => `${b.state}: ${b.reason}`).join(' | '));
+  check('tag box result counts all its tags (old popups from other boxes ignored)', tg.added.length === SKILLS.length && tg.missing.length === 0, `added ${tg.added.length}, missing ${tg.missing.length}`);
 
   // Stop: you click on the page while it is adding.
   await page.reload();

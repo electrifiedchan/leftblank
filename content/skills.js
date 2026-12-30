@@ -107,6 +107,10 @@
     }
     if (!input || input.tagName !== 'INPUT') return { error: 'Skills box not found. Scan again.' };
     if (run) return { error: 'Already adding skills.' };
+    // Text already in the box and no tags: it is a typed list (or leftover search text).
+    // Typing into it would wipe it, so stop.
+    if (input.value.trim() && !pills(findBox(input), input).length)
+      return { error: 'This box already has text in it. Clear it first, or use "Replace with my skills".' };
     run = { stop: false, reason: '' };
     const ref = { input, box: findBox(input), acid: String(acid) };
     const res = { added: [], already: [], missing: [], failed: [], stopped: false, reason: '' };
@@ -157,7 +161,9 @@
   /** One skill. Returns 'added' | 'missing' | 'failed'. Never waits more than ~5 s. */
   async function addOne(ref, skill) {
     let el = liveInput(ref);
-    const stale = new Set(visibleOptions(new Set()));
+    // Everything list-like already showing (including old "No results" rows from another box)
+    // is ignored, so only this search's answer counts.
+    const stale = new Set([...document.querySelectorAll(OPTION_SEL)].filter(shown));
     const before = pills(ref.box, el).length;
     el.focus({ preventScroll: true });
     setNative(el, skill);

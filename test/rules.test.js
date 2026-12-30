@@ -183,6 +183,16 @@ test('regression: skills and search boxes are never treated as text answers', as
     assert.equal(checkLearnable({ item: f(label), value: 'git', profile: P }).ok, false, label);
 });
 
+test('a skills list the site filled is compared with yours, case-insensitively', () => {
+  const d = planField(f('Type to add skills', { value: 'python, REACT, Routing, Coach' }), { profile: P });
+  assert.equal(d.state, 'check');
+  assert.equal(d.fill, undefined);
+  assert.deepEqual(d.skillList.extra, ['Routing', 'Coach']);
+  assert.ok(!d.skillList.missing.includes('Python') && d.skillList.missing.includes('Docker'));
+  const same = planField(f('Skills', { value: P.skills.join(', ') }), { profile: P });
+  assert.equal(same.state, 'filled');
+});
+
 test('question normalizing and matching', () => {
   assert.equal(normalizeQuestion('What is your notice period? *'), 'notice period');
   assert.equal(findAnswer('Notice Period (required)', [{ question: 'notice period', answer: 'x' }]).match, 'exact');

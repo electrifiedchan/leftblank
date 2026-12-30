@@ -274,10 +274,41 @@ function renderRow(it) {
   show.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'locate-field', tabId, frameId: it.frameId, acid: it.acid }).catch(() => {}));
 
   if (it.correction) renderCorrection(li, it);
+  if (it.skillList) renderSkillDiff(li, it, label);
   if (it.resume && it.resume.options && it.resume.options.length && !it.resume.attached) renderResume(li, it, label);
   if (it.skills || it.progress) renderSkills(li, it, label);
   if (it.suggestion) renderSuggestion(li, it, label);
   return li;
+}
+
+function renderSkillDiff(li, it, label) {
+  const box = li.querySelector('.skill-diff');
+  const { extra, missing, mine } = it.skillList;
+  if (!extra.length && !missing.length) return;
+  box.hidden = false;
+  li.querySelector('.v').classList.add('clamp-list');
+  const fillGroup = (sel, title, list) => {
+    const g = li.querySelector(sel);
+    if (!list.length) return (g.hidden = true);
+    g.querySelector('.sd-label').textContent = `${title} (${list.length})`;
+    g.querySelector('.sd-chips').replaceChildren(...list.slice(0, 40).map((s) => el('span', '', s)));
+  };
+  fillGroup('.sd-extra', 'On the page, not in your skills', extra);
+  fillGroup('.sd-missing', 'Yours, missing here', missing);
+  const go = li.querySelector('.act-replace');
+  const msg = li.querySelector('.r-msg');
+  go.textContent = `Replace with my ${mine.length} skills`;
+  go.setAttribute('aria-label', `Replace the list in "${label}" with your ${mine.length} skills`);
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    const r = await chrome.runtime.sendMessage({ type: 'replace-skills', tabId, frameId: it.frameId, acid: it.acid }).catch(() => null);
+    if (r && r.ok) announce(`Replaced with your ${r.count} skills. Undo fill puts the site's list back.`);
+    else {
+      msg.className = 'r-msg bad';
+      msg.textContent = (r && r.error) || 'Could not replace it.';
+      go.disabled = false;
+    }
+  });
 }
 
 function renderResume(li, it, label) {

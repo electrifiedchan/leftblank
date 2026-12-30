@@ -134,11 +134,24 @@
     return { restored, kept };
   }
 
+  /** You clicked "Replace with my skills": the only time a value already on the page is
+   *  replaced. The old value is kept, so "Undo fill" puts it back. */
+  function replaceValue(acid, value) {
+    const el = byId(acid);
+    if (!el || !TEXT_TAGS.has(el.tagName) || el.disabled || el.readOnly) return { ok: false, reason: 'The box is gone or locked. Scan again.' };
+    const before = el.value;
+    setNativeValue(el, String(value));
+    if (el.value !== String(value)) return { ok: false, reason: 'The site did not accept the new list.' };
+    filled.set(String(acid), { el, before, value: String(value) });
+    paint(el, 'filled');
+    return { ok: true, before };
+  }
+
   /** Type one value the user approved in the side panel ("Use"). Same rules: empty text fields only. */
   function useValue(acid, value) {
     const [r] = apply([{ acid, state: 'filled', value, fill: true }]);
     return r;
   }
 
-  globalThis.ApplyCopilotFiller = Object.freeze({ apply, verify, undo, useValue });
+  globalThis.ApplyCopilotFiller = Object.freeze({ apply, verify, undo, useValue, replaceValue });
 })();

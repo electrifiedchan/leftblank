@@ -128,6 +128,7 @@ ol.rows { list-style: none; margin: 0; padding: 4px 0; background: var(--surface
 .v { margin-top: 5px; padding: 5px 8px; border-radius: 7px; background: var(--raised); overflow-wrap: anywhere; white-space: pre-wrap; font-size: .96rem; }
 .v.hint { background: transparent; padding: 0; color: var(--muted); }
 .v:empty { display: none; }
+.v.clamp-list { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pick { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; padding: 1px 8px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); color: var(--text); font-weight: 560; }
 .why { margin-top: 4px; color: var(--faint); font-size: .88rem; overflow-wrap: anywhere; }
 .why:empty { display: none; }
@@ -144,6 +145,16 @@ ol.rows { list-style: none; margin: 0; padding: 4px 0; background: var(--surface
 .c-note:focus { outline: none; border-color: var(--accent); }
 .c-msg { margin-top: 6px; font-size: .86rem; color: var(--failed); }
 .c-msg:empty { display: none; }
+
+/* Skills list on the page vs yours */
+.skill-diff { margin-top: 8px; }
+.sd-group { margin-bottom: 8px; }
+.sd-label { font-size: .84rem; font-weight: 650; margin-bottom: 4px; }
+.sd-extra .sd-label { color: var(--needs); }
+.sd-missing .sd-label { color: var(--muted); }
+.sd-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.sd-chips span { padding: 1px 7px; border-radius: 6px; font-size: .86rem; background: var(--raised); border: 1px solid var(--line); }
+.sd-extra .sd-chips span { background: var(--needs-soft); border-color: transparent; }
 
 /* Resume attach */
 .resume-run { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }

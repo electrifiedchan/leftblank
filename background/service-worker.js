@@ -457,6 +457,26 @@ async function addSkills(tabId, frameId, acid) {
   return { ok: true, ...res };
 }
 
+/** You clicked "Replace with my skills" on a box holding a typed list. */
+async function replaceSkills(tabId, frameId, acid) {
+  const profile = await loadProfile();
+  const blocked = (profile && profile.rules && profile.rules.blockedTerms) || [];
+  const skills = ((profile && profile.skills) || []).filter((s) => !findBlockedTerm(s, blocked));
+  if (!skills.length) return { ok: false, error: 'No skills in your profile.' };
+  const value = skills.join(', ');
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId, frameIds: [frameId] },
+    func: (id, v) => (globalThis.ApplyCopilotFiller ? globalThis.ApplyCopilotFiller.replaceValue(id, v) : { ok: false, reason: 'Scan again.' }),
+    args: [String(acid), value],
+  });
+  const res = (r && r.result) || { ok: false, reason: 'Scan again.' };
+  if (!res.ok) return { ok: false, error: res.reason };
+  const rec = await getRecord(tabId);
+  if (rec && !rec.filledAt) await saveRecord(tabId, { ...rec, filledAt: Date.now() }); // so Undo is available
+  await updateItem(tabId, frameId, acid, { state: 'filled', value, source: 'you', reason: 'Replaced with your skills list when you clicked. Undo fill puts the site\'s list back.', skillList: null, done: true });
+  return { ok: true, count: skills.length };
+}
+
 async function stopSkills(tabId, frameId) {
   const [r] = await chrome.scripting
     .executeScript({ target: { tabId, frameIds: [frameId] }, func: () => (globalThis.ApplyCopilotSkills ? globalThis.ApplyCopilotSkills.stop() : false) })
@@ -496,6 +516,7 @@ const HANDLERS = {
   'attach-resume': { allow: fromExtensionPage, run: (msg) => attachResume(msg.tabId, msg.frameId, msg.acid, String(msg.file || '')) },
   'list-resumes': { allow: fromExtensionPage, run: () => loadResumes() },
   'add-skills': { allow: fromExtensionPage, run: (msg) => addSkills(msg.tabId, msg.frameId, msg.acid) },
+  'replace-skills': { allow: fromExtensionPage, run: (msg) => replaceSkills(msg.tabId, msg.frameId, msg.acid) },
   'stop-skills': { allow: fromExtensionPage, run: (msg) => stopSkills(msg.tabId, msg.frameId) },
   'learn-answer': { allow: fromContentScript, run: (msg, sender) => learnAnswer(sender.tab.id, sender.frameId, msg.acid, String(msg.value ?? '').slice(0, 6000)) },
   'unlearn-answer': { allow: (s) => fromContentScript(s) || fromExtensionPage(s), run: (msg) => unlearnAnswer(String(msg.id || '')) },
@@ -530,4 +551,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // Test hook for the e2e smoke test (service worker console only; not reachable from pages).
-globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills, resolveCorrection, attachResume, loadResumes };
+globalThis.__applyCopilot = { planTab, fillTab, undoTab, learnAnswer, addSkills, resolveCorrection, attachResume, loadResumes, replaceSkills };

@@ -243,6 +243,26 @@ export function planField(item, ctx) {
     const bad = findBlockedTerm(item.value, blocked);
     if (bad) return { state: 'failed', value: nz(item.value), reason: `The page already has "${bad}", which you blocked. Fix it before you submit.`, source: 'page' };
     const skills = ((P.skills || []).map((s) => String(s).trim()).filter((s) => s && !findBlockedTerm(s, blocked)));
+    // The box already holds a typed list (often from the site's resume reader): compare it with
+    // your list. Never changed unless you click "Replace with my skills".
+    const onPage = splitSkills(item.value);
+    if (onPage.length >= 2 || (onPage.length && item.kind === 'textarea')) {
+      const kk = (s) => String(s).toLowerCase().replace(/[^a-z0-9+#]/g, '');
+      const mine = new Set(skills.map(kk));
+      const there = new Set(onPage.map(kk));
+      const extra = onPage.filter((s) => !mine.has(kk(s)));
+      const missing = skills.filter((s) => !there.has(kk(s)));
+      const ok = !extra.length && !missing.length;
+      return {
+        state: ok ? 'filled' : 'check',
+        value: nz(item.value),
+        source: 'page',
+        reason: ok
+          ? 'The list on the page matches your skills.'
+          : `The site filled ${onPage.length} skills, probably from your resume.${extra.length ? ` ${extra.length} are not in your skills list.` : ''}${missing.length ? ` ${missing.length} of yours are missing.` : ''}`,
+        skillList: { extra, missing, mine: skills },
+      };
+    }
     // A plain "Skills" text area takes a list, not tags: offer it to copy, never type it in.
     if (item.kind === 'textarea')
       return skills.length ? { state: 'choose', hint: skills.join(', '), source: 'profile', reason: 'Skills list from your profile. Copy it if this box wants a list.' } : { state: 'choose', hint: 'Add a "skills" list to your profile.', source: 'rule' };
@@ -310,6 +330,11 @@ export function isSkillsField(item) {
   const L = `${item.label || ''} ${item.placeholder || ''}`.toLowerCase();
   if (!/\bskills?\b|\btechnologies\b|\btech stack\b/.test(L)) return false;
   return !/years|level|rating|rate your|describe|tell us|explain|how (many|well|would)|proficien|which of|soft skills? you|example|why/.test(L);
+}
+
+/** "Git, Docker, Python" or one per line -> ['Git', 'Docker', 'Python']. */
+export function splitSkills(value) {
+  return String(value || '').split(/[,;\n|]+/).map((s) => s.trim()).filter(Boolean);
 }
 
 /** Search-and-pick boxes ("Type to add ...", "Start typing ..."): never typed into as plain text. */
