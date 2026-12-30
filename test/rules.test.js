@@ -172,7 +172,8 @@ test('regression: skills and search boxes are never treated as text answers', as
   const withGit = { ...P, answers: [...P.answers, { question: 'Type to add skills', answer: 'git', kind: 'short' }] };
   for (const kind of ['text', 'combo', 'textarea']) {
     const d = planField(f('Type to add skills', { kind, value: 'git' }), { profile: withGit });
-    assert.equal(d.state, 'choose', kind);
+    // Text boxes offer "Add skills"; a textarea holding text is compared with your list. Never filled.
+    assert.equal(d.state, kind === 'textarea' ? 'check' : 'choose', kind);
     assert.equal(d.fill, undefined, kind);
     const empty = planField(f('Type to add skills', { kind }), { profile: withGit });
     assert.notEqual(empty.value, 'git', `${kind}: a saved "git" is never typed in`);
